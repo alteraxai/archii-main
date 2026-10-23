@@ -1,0 +1,1484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ARCHII Operations (demo)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&amp;family=Montserrat:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#09090a;font-family:"Montserrat",system-ui,sans-serif;font-size:14px;line-height:1.45}
+a{color:#d1ab6b}a:hover{color:#e6c58c}
+h1,h2,h3,p{margin:0}
+.theme-dark{--bg:#09090a;--surface:#141416;--surface2:#1c1c1f;--line:#2a2a2e;--ink:#f4f4f5;--muted:#9a9aa1;--gold:#2ee6c5;--onGold:#05201b;--tile:#202023;--hi-bg:#3a1714;--hi:#ff9b87;--me-bg:#372c10;--me:#f6cf63;--in-bg:#15233a;--in:#8fb8ff;--ok-bg:#11291a;--ok:#7bd88f;--mu-bg:#232326;--mu:#c7c7cc;--map-bg:#0e0f11;--land:#1d1e22;--coast:#2c2d32;--road:#35373d;--border:#45474e;--city:#8c8f96;--route:#2ee6c5;--route-rest:#4f6f69}
+.theme-light{--bg:#faf9f6;--surface:#ffffff;--surface2:#f3f1ec;--line:#ddd6ca;--ink:#2a2723;--muted:#6b645a;--gold:#a67c3a;--onGold:#ffffff;--tile:#f3eee4;--hi-bg:#fbe4d8;--hi:#a8360f;--me-bg:#f5e9cf;--me:#664610;--in-bg:#e2eaf3;--in:#23425e;--ok-bg:#e1eee4;--ok:#1e4f2e;--mu-bg:#eeebe5;--mu:#4f4a43;--map-bg:#dfe7ea;--land:#f4f3ef;--coast:#cfd2d4;--road:#c9cbce;--border:#a9adb2;--city:#5f6368;--route:#0f8f7a;--route-rest:#8fa9a4}
+.theme-dark{color-scheme:dark}.theme-light{color-scheme:light}
+html{color-scheme:dark;scrollbar-width:thin;scrollbar-color:#2a2a2e #09090a;background:#09090a}
+html:has(.theme-light){color-scheme:light;scrollbar-color:#ddd6ca #faf9f6;background:#faf9f6}
+html:has(.theme-light) body{background:#faf9f6}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#09090a}
+::-webkit-scrollbar-thumb{background:#2a2a2e;border-radius:999px;border:3px solid #09090a}
+::-webkit-scrollbar-thumb:hover{background:#45454b}
+::-webkit-scrollbar-corner{background:#09090a}
+html:has(.theme-light) ::-webkit-scrollbar-track,html:has(.theme-light) ::-webkit-scrollbar-corner{background:#faf9f6}
+html:has(.theme-light) ::-webkit-scrollbar-thumb{background:#ddd6ca;border-color:#faf9f6}
+.app *{scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.app ::-webkit-scrollbar{width:10px;height:10px}
+.app ::-webkit-scrollbar-track{background:transparent}
+.app ::-webkit-scrollbar-thumb{background:var(--line);border-radius:999px;border:3px solid var(--surface)}
+.app ::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+.app ::-webkit-scrollbar-corner{background:transparent}
+.trk-panel{container-type:inline-size;container-name:trk}
+@container trk (max-width: 470px){.pill-label{display:none}}
+.app{min-height:100vh;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+.serif{font-family:"Cormorant Garamond",Georgia,serif}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.tiny{font-size:11px;line-height:1.25}
+.mono{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;font-size:12px}
+.num{font-variant-numeric:tabular-nums}
+.ic{display:inline-flex;flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.c-high{background:var(--hi-bg);color:var(--hi)}
+.c-medium{background:var(--me-bg);color:var(--me)}
+.c-info,.c-transit{background:var(--in-bg);color:var(--in)}
+.c-ok{background:var(--ok-bg);color:var(--ok)}
+.c-muted{background:var(--mu-bg);color:var(--mu)}
+.c-gold{background:var(--gold);color:var(--onGold)}
+.k-high{color:var(--hi)}.k-medium{color:var(--me)}.k-info,.k-transit{color:var(--in)}.k-ok{color:var(--ok)}.k-muted{color:var(--muted)}.k-gold{color:var(--gold)}
+.thumb{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;background:var(--tile);color:var(--gold);border-radius:12px;box-sizing:border-box}
+.thumb-x{opacity:.4}
+.qty{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:var(--ink);color:var(--bg);font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--gold)}
+.btn-gold{background:var(--gold);border-color:var(--gold);color:var(--onGold)}
+.nav-btn{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:500;cursor:pointer;text-align:left}
+.nav-btn:hover{background:var(--surface2);color:var(--ink)}
+.nav-on{background:var(--surface2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.nav-on .ic{color:var(--gold)}
+.count{margin-left:auto;min-width:22px;padding:1px 7px;border-radius:999px;background:var(--hi-bg);color:var(--hi);font-size:11px;font-weight:700;text-align:center;box-sizing:border-box}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.pill-on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.input{min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font:inherit;color:var(--ink);box-sizing:border-box;width:100%}
+.input:focus{outline:2px solid var(--gold);outline-offset:1px}
+.title{font-family:"Cormorant Garamond",Georgia,serif;font-size:28px;font-weight:600;line-height:1.05}
+.h2{font-size:15px;font-weight:600;display:flex;gap:8px;align-items:center}
+.seg{height:10px;border-radius:3px;box-sizing:border-box}
+.seg-done{background:var(--gold)}
+.seg-part{background:repeating-linear-gradient(135deg,var(--gold) 0 4px,var(--surface2) 4px 8px);border:1px solid var(--gold)}
+.seg-warn{background:var(--hi)}
+.seg-todo{background:var(--surface2);border:1px solid var(--line)}
+.seg-x{background:transparent;border:1px dashed var(--line)}
+.seg-here{background:var(--gold)}
+.lab{color:var(--muted)}
+.lab-warn{color:var(--hi);font-weight:700}
+.lab-done{color:var(--ink);font-weight:600}
+.bar{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden}
+.bar-fill{height:8px;background:var(--gold);border-radius:999px}
+.card-btn{display:flex;flex-direction:column;gap:14px;width:100%;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
+.card-btn:hover{border-color:var(--gold)}
+.blk{display:block}
+.rail{flex:0 0 60px;box-sizing:border-box;background:var(--surface);border-right:1px solid var(--line);padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.rail-logo{width:36px;height:36px;border-radius:10px;background:var(--gold);color:var(--onGold);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600;margin-bottom:10px}
+.rail-btn{position:relative;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:transparent;color:var(--muted);font:inherit;cursor:pointer}
+.ibtn-s{position:relative;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--ink);cursor:pointer;padding:0}
+.ibtn-s:hover{border-color:var(--gold)}
+.ws-row{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch}
+@media (min-width: 1000px){.ws-row{height:calc(100vh - 160px);min-height:640px}}
+@media (max-width: 999px){.ws-map{height:780px}}
+.dock-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px;padding-right:6px;margin-right:-6px}
+.detail-dock{position:absolute;left:12px;right:12px;bottom:12px;height:360px;max-height:calc(100% - 70px);overflow:hidden;box-sizing:border-box;z-index:2;margin:0;padding:2px 18px 18px;display:flex;flex-direction:column;gap:14px;background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px}
+.rail-btn:hover{background:var(--surface2);color:var(--ink)}
+.rail-on{background:var(--surface2);color:var(--ink)}
+.rail-on .ic{color:var(--gold)}
+.rail-count{position:absolute;top:2px;right:2px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:var(--hi);color:var(--bg);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.topbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--surface)}
+@media (max-width: 720px){.rail{flex:1 1 100%;flex-direction:row;flex-wrap:wrap;justify-content:center;border-right:0;border-bottom:1px solid var(--line)}.rail-logo{margin:0 6px 0 0}}
+.trk-item{display:flex;flex-direction:column;gap:8px;width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface2);color:var(--ink);font:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
+.trk-item:hover{border-color:var(--muted)}
+.trk-on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.stat{display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.code{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace;font-size:12px;color:var(--muted);flex:none}
+.rl-done{height:2px;background:var(--gold)}
+.rl-rest{height:0;border-top:2px dashed var(--line);position:relative}
+.rl-chip{position:absolute;left:50%;top:-10px;transform:translateX(-50%);font-size:10px;font-weight:600;color:var(--muted);background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.legs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.legs-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.grp-head{display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:12px;cursor:pointer;text-align:left;box-sizing:border-box;position:sticky;top:0;z-index:1}
+.grp-head:hover{border-color:var(--muted)}
+.stops{display:flex;flex-direction:column}
+.stop{position:relative;display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:start;padding:5px 0}
+.stop:not(:last-child)::before{content:"";position:absolute;left:4px;top:19px;bottom:-5px;width:2px;background:var(--line)}
+.stop-dot{width:10px;height:10px;margin-top:4px;border-radius:50%;box-sizing:border-box;border:2px solid var(--line);background:var(--surface)}
+.stop-name{font-size:13px;font-weight:600}
+.stop-date{font-size:12px;font-weight:600;white-space:nowrap}
+.sp-done .stop-dot{background:var(--gold);border-color:var(--gold)}
+.sp-done:not(:last-child)::before{background:var(--gold)}
+.sp-now .stop-dot{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 30%,transparent)}
+.sp-warn .stop-dot{background:var(--hi);border-color:var(--hi)}
+.sp-warn .stop-name,.sp-warn .stop-date{color:var(--hi)}
+.sp-me .stop-dot{background:var(--me);border-color:var(--me)}
+.sp-me .stop-name,.sp-me .stop-date{color:var(--me)}
+.sp-todo .stop-name,.sp-todo .stop-date{color:var(--muted)}
+.leg-lab{display:flex;gap:4px;align-items:center;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.leg-now{color:var(--ink)}
+.leg-done{color:var(--ink);opacity:.75}
+.leg-track{position:relative;display:block;height:4px;margin-top:6px;border-radius:2px;background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 10px)}
+.legs-big .leg-lab{font-size:11px}
+.legs-big .leg-track{height:6px;margin-top:8px}
+.leg-fill{position:absolute;left:0;top:0;bottom:0;border-radius:2px}
+.lf-ok{background:var(--gold)}.lf-me{background:var(--me)}.lf-hi{background:var(--hi)}
+.leg-dot{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;box-sizing:border-box;border:2px solid var(--surface2)}
+.ld-ok{background:var(--gold)}.ld-me{background:var(--me)}.ld-hi{background:var(--hi)}
+.tab{min-height:44px;padding:0 4px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.tab-on{color:var(--ink);border-bottom-color:var(--ink)}
+.pseg{height:6px;border-radius:3px;flex:1}
+.pseg-done{background:var(--ink)}
+.pseg-now{background:var(--gold)}
+.pseg-todo{background:var(--line)}
+.tile{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.cal-cell{min-height:108px;padding:6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:4px;box-sizing:border-box;min-width:0}
+.cal-blank{background:var(--surface2);opacity:.5}
+.cal-today{box-shadow:inset 0 0 0 2px var(--ink)}
+.cal-cut{box-shadow:inset 0 0 0 2px var(--gold)}
+.ev{display:flex;align-items:center;gap:5px;width:100%;padding:3px 6px;border:0;border-radius:6px;font:inherit;font-size:11px;font-weight:600;text-align:left;cursor:pointer;box-sizing:border-box;min-height:24px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tl-track{position:relative;height:30px;flex:1;min-width:0}
+.tl-bar{position:absolute;top:8px;height:14px;border-radius:7px}
+.tb-transit{background:var(--in)}.tb-high{background:var(--hi)}.tb-ok{background:var(--ok)}.tb-medium{background:var(--me)}
+.tl-mark{position:absolute;top:0;bottom:0;width:2px}
+.tl-today{background:var(--ink);opacity:.45}
+.tl-cut{background:var(--gold)}
+</style>
+</helmet>
+
+<div class="{{themeCls}}">
+<div class="app" style="flex-direction: row; flex-wrap: wrap; align-items: stretch">
+
+  <nav class="rail" aria-label="Main">
+    <span class="rail-logo serif" aria-hidden="true">A</span>
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="8">
+      <button class="{{n.cls}}" onClick="{{n.go}}" aria-label="{{n.label}}" title="{{n.label}}">
+        <span class="ic" style="width: 20px; height: 20px"><dc-import name="Glyph" k="{{n.icon}}" hint-size="20px,20px"></dc-import></span>
+        <sc-if value="{{n.hasCount}}" hint-placeholder-val="{{ false }}"><span class="rail-count num">{{n.count}}</span></sc-if>
+      </button>
+    </sc-for>
+  </nav>
+
+  <div style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column">
+    <header class="topbar">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="font-size: 18px; font-weight: 600">{{pageTitle}}</span>
+        <span class="chip c-gold" style="font-size: 10px; padding: 2px 8px">DEMO DATA</span>
+      </div>
+      <div style="position: relative; flex: 1 1 240px; max-width: 420px">
+        <label for="top-search" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search orders, items, tracking numbers</label>
+        <span class="muted" style="position: absolute; left: 11px; top: 10px; width: 16px; height: 16px; display: inline-flex"><dc-import name="Glyph" k="search" hint-size="16px,16px"></dc-import></span>
+        <input id="top-search" class="input" style="min-height: 36px; padding-left: 36px; font-size: 13px; background: var(--surface2)" type="search" placeholder="Search orders, items, tracking no." value="{{q}}" onChange="{{onTopSearch}}">
+      </div>
+      <div style="display: flex; align-items: center; gap: 6px">
+        <button class="ibtn-s" onClick="{{toggleTheme}}" aria-label="{{themeLabel}}" title="{{themeLabel}}"><span class="ic" style="width: 18px; height: 18px"><dc-import name="Glyph" k="{{themeIcon}}" hint-size="18px,18px"></dc-import></span></button>
+        <button class="ibtn-s" onClick="{{goAlerts}}" aria-label="Alerts" title="Alerts"><span class="ic" style="width: 18px; height: 18px"><dc-import name="Glyph" k="bell" hint-size="18px,18px"></dc-import></span><span class="rail-count num" style="top: 2px; right: 2px">{{openAlerts}}</span></button>
+        <button class="btn btn-gold" style="min-height: 36px; padding: 0 12px"><span class="ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="plus" hint-size="16px,16px"></dc-import></span>Add order</button>
+      </div>
+    </header>
+
+    <main style="flex: 1; min-width: 0; box-sizing: border-box; padding: 12px 14px 32px; display: flex; flex-direction: column; gap: 14px">
+
+      <!-- ALERTS -->
+      <sc-if value="{{isAlerts}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 22px">
+          <h1 class="title">Alerts</h1>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+            <sc-for list="{{sevPills}}" as="p" hint-placeholder-count="4">
+              <button class="{{p.cls}}" onClick="{{p.pick}}">
+                <sc-if value="{{p.hasIcon}}" hint-placeholder-val="{{ false }}"><span class="{{p.icCls}}" style="width: 16px; height: 16px"><dc-import name="Glyph" k="{{p.icon}}" hint-size="16px,16px"></dc-import></span></sc-if>
+                <span>{{p.label}}</span>
+                <span class="num" style="opacity: .7">{{p.n}}</span>
+              </button>
+            </sc-for>
+            <span style="flex: 1"></span>
+            <sc-for list="{{viewPills}}" as="p" hint-placeholder-count="2">
+              <button class="{{p.cls}}" onClick="{{p.pick}}">{{p.label}}</button>
+            </sc-for>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <sc-for list="{{alerts}}" as="al" hint-placeholder-count="4">
+              <article class="card" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+                <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center">
+                  <span class="thumb" style="width: 64px; height: 64px; padding: 10px"><dc-import name="Glyph" k="{{al.thumb}}" hint-size="44px,44px"></dc-import></span>
+                  <div style="flex: 999 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+                      <span class="{{al.chipCls}}"><span class="ic" style="width: 14px; height: 14px"><dc-import name="Glyph" k="{{al.icon}}" hint-size="14px,14px"></dc-import></span>{{al.short}}</span>
+                      <sc-if value="{{al.isAck}}" hint-placeholder-val="{{ false }}"><span class="chip c-muted">Seen</span></sc-if>
+                      <sc-if value="{{al.isResolved}}" hint-placeholder-val="{{ false }}"><span class="chip c-ok">Done</span></sc-if>
+                    </div>
+                    <p style="font-weight: 600; font-size: 15px">{{al.item}} <span class="muted" style="font-weight: 500">· {{al.vendor}}</span></p>
+                    <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+                      <span class="num" style="font-size: 13px">{{al.delta}}</span>
+                      <sc-if value="{{al.hasTag}}" hint-placeholder-val="{{ true }}"><span class="{{al.tagCls}}">{{al.tag}}</span></sc-if>
+                    </div>
+                  </div>
+                  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                    <sc-if value="{{al.canAck}}" hint-placeholder-val="{{ true }}">
+                      <button class="btn" onClick="{{al.ack}}"><span class="ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="check" hint-size="16px,16px"></dc-import></span>Seen</button>
+                    </sc-if>
+                    <sc-if value="{{al.canResolve}}" hint-placeholder-val="{{ true }}">
+                      <button class="btn btn-gold" onClick="{{al.resolve}}"><span class="ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="checks" hint-size="16px,16px"></dc-import></span>Done</button>
+                    </sc-if>
+                    <sc-if value="{{al.canReopen}}" hint-placeholder-val="{{ false }}">
+                      <button class="btn" onClick="{{al.reopen}}"><span class="ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="undo" hint-size="16px,16px"></dc-import></span>Reopen</button>
+                    </sc-if>
+                    <button class="btn" onClick="{{al.open}}"><span class="ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="arrow" hint-size="16px,16px"></dc-import></span>Order</button>
+                    <button class="btn" onClick="{{al.toggle}}" aria-expanded="{{al.expandedStr}}"><span class="ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="{{al.toggleIcon}}" hint-size="16px,16px"></dc-import></span>{{al.toggleLabel}}</button>
+                  </div>
+                </div>
+                <sc-if value="{{al.expanded}}" hint-placeholder-val="{{ false }}">
+                  <div style="border-top: 1px solid var(--line); padding-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; font-size: 13px">
+                    <div style="display: flex; flex-direction: column; gap: 2px"><span class="muted small">What happened</span><span>{{al.detail}}</span></div>
+                    <sc-if value="{{al.hasImpact}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 2px"><span class="muted small">Impact</span><span>{{al.impact}}</span></div></sc-if>
+                    <sc-if value="{{al.hasAction}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 2px"><span class="muted small">Next step</span><span>{{al.action}}</span></div></sc-if>
+                    <div style="display: flex; flex-direction: column; gap: 2px"><span class="muted small">Source</span><span style="display: flex; gap: 6px; align-items: center"><span class="ic" style="width: 14px; height: 14px"><dc-import name="Glyph" k="mail" hint-size="14px,14px"></dc-import></span>{{al.ev}}</span></div>
+                  </div>
+                </sc-if>
+              </article>
+            </sc-for>
+            <sc-if value="{{noAlerts}}" hint-placeholder-val="{{ false }}">
+              <div class="card" style="padding: 32px; display: flex; flex-direction: column; align-items: center; gap: 8px">
+                <span class="k-ok" style="width: 32px; height: 32px; display: inline-flex"><dc-import name="Glyph" k="checks" hint-size="32px,32px"></dc-import></span>
+                <p class="muted">All clear</p>
+              </div>
+            </sc-if>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- CALENDAR -->
+      <sc-if value="{{isCalendar}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 18px">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+            <h1 class="title">Calendar</h1>
+            <div style="display: flex; gap: 8px">
+              <button class="{{cal.monthPill}}" onClick="{{cal.showMonth}}"><span class="ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="grid" hint-size="16px,16px"></dc-import></span>Month</button>
+              <button class="{{cal.tlPill}}" onClick="{{cal.showTimeline}}"><span class="ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="bars" hint-size="16px,16px"></dc-import></span>Timeline</button>
+            </div>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <span class="chip c-transit">On the way</span>
+            <span class="chip c-ok">Arrived at forwarder</span>
+            <span class="chip c-high">Late or problem</span>
+            <span class="chip c-gold">Container</span>
+            <span class="chip c-muted" style="box-shadow: inset 0 0 0 2px var(--ink)">Today</span>
+          </div>
+
+          <sc-if value="{{cal.isMonth}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start">
+              <section class="card" style="flex: 999 1 640px; min-width: 0; overflow: hidden">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line)">
+                  <button class="btn" onClick="{{cal.prev}}" disabled="{{cal.noPrev}}"><span class="ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="left" hint-size="16px,16px"></dc-import></span>{{cal.prevName}}</button>
+                  <h2 class="serif" style="font-size: 26px; font-weight: 600">{{cal.title}}</h2>
+                  <button class="btn" onClick="{{cal.next}}" disabled="{{cal.noNext}}">{{cal.nextName}}<span class="ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="right" hint-size="16px,16px"></dc-import></span></button>
+                </div>
+                <div style="overflow-x: auto">
+                  <div style="min-width: 700px">
+                    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--line)">
+                      <sc-for list="{{cal.dows}}" as="w" hint-placeholder-count="7">
+                        <span class="muted small" style="padding: 8px; font-weight: 600">{{w}}</span>
+                      </sc-for>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr))">
+                      <sc-for list="{{cal.cells}}" as="c" hint-placeholder-count="35">
+                        <div class="{{c.cls}}">
+                          <div style="display: flex; justify-content: space-between; align-items: center; gap: 4px">
+                            <span class="num small" style="font-weight: 600">{{c.day}}</span>
+                            <sc-if value="{{c.hasTag}}" hint-placeholder-val="{{ false }}"><span class="tiny" style="font-weight: 700; color: var(--gold)">{{c.tag}}</span></sc-if>
+                          </div>
+                          <sc-for list="{{c.events}}" as="e" hint-placeholder-count="1">
+                            <button class="{{e.cls}}" onClick="{{e.open}}" title="{{e.title}}">
+                              <span class="ic" style="width: 14px; height: 14px"><dc-import name="Glyph" k="{{e.g}}" hint-size="14px,14px"></dc-import></span>{{e.label}}
+                            </button>
+                          </sc-for>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </div>
+                </div>
+              </section>
+              <section class="card" style="flex: 1 1 220px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+                <h2 class="h2"><span class="ic k-medium" style="width: 18px; height: 18px"><dc-import name="Glyph" k="calendar" hint-size="18px,18px"></dc-import></span>No date yet</h2>
+                <sc-for list="{{cal.undated}}" as="u" hint-placeholder-count="2">
+                  <button class="card-btn" style="flex-direction: row; align-items: center; gap: 10px; padding: 10px; background: var(--surface2)" onClick="{{u.open}}">
+                    <span class="thumb" style="width: 40px; height: 40px; padding: 7px"><dc-import name="Glyph" k="{{u.g}}" hint-size="26px,26px"></dc-import></span>
+                    <span class="blk" style="flex: 1; min-width: 0">
+                      <span class="blk" style="font-weight: 600; font-size: 13px">{{u.n}}</span>
+                      <span class="blk small k-medium">{{u.flag}}</span>
+                    </span>
+                  </button>
+                </sc-for>
+              </section>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{cal.isTimeline}}" hint-placeholder-val="{{ false }}">
+            <section class="card" style="padding: 14px 16px; overflow-x: auto">
+              <div style="min-width: 760px; display: flex; flex-direction: column; gap: 2px">
+                <div style="display: flex; gap: 12px; align-items: flex-end; padding-bottom: 8px; border-bottom: 1px solid var(--line)">
+                  <span style="width: 200px; flex: none" class="muted small">Item</span>
+                  <div class="tl-track" style="height: 36px">
+                    <sc-for list="{{tl.months}}" as="m" hint-placeholder-count="4">
+                      <span class="muted small" style="position: absolute; top: 0; left: {{m.left}}; font-weight: 600; white-space: nowrap">{{m.name}}</span>
+                    </sc-for>
+                    <span class="tiny" style="position: absolute; bottom: 0; left: {{tl.todayLeft}}; font-weight: 700; white-space: nowrap">▼ Today</span>
+                    <span class="tiny" style="position: absolute; bottom: 0; left: {{tl.cutLeft}}; font-weight: 700; color: var(--gold); white-space: nowrap">▼ Cutoff</span>
+                  </div>
+                </div>
+                <sc-for list="{{tl.rows}}" as="r" hint-placeholder-count="10">
+                  <div style="display: flex; gap: 12px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line)">
+                    <button class="card-btn" style="width: 200px; flex: none; flex-direction: row; align-items: center; gap: 8px; padding: 4px; border: 0; background: transparent" onClick="{{r.open}}">
+                      <span class="thumb" style="width: 32px; height: 32px; padding: 5px; border-radius: 8px"><dc-import name="Glyph" k="{{r.g}}" hint-size="22px,22px"></dc-import></span>
+                      <span class="blk" style="min-width: 0">
+                        <span class="blk" style="font-weight: 600; font-size: 12px">{{r.n}}</span>
+                        <span class="blk muted tiny">{{r.vendor}} · {{r.endText}}</span>
+                      </span>
+                    </button>
+                    <div class="tl-track">
+                      <span class="tl-mark tl-today" style="left: {{r.todayLeft}}"></span>
+                      <span class="tl-mark tl-cut" style="left: {{r.cutLeft}}"></span>
+                      <sc-if value="{{r.hasBar}}" hint-placeholder-val="{{ true }}"><span class="{{r.barCls}}" style="left: {{r.left}}; width: {{r.width}}" title="{{r.title}}"></span></sc-if>
+                      <sc-if value="{{r.noBar}}" hint-placeholder-val="{{ false }}"><span class="small k-medium" style="position: absolute; top: 6px; left: {{r.left}}; font-weight: 600">No date yet</span></sc-if>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+            </section>
+          </sc-if>
+        </div>
+      </sc-if>
+
+      <!-- ORDERS -->
+      <sc-if value="{{isOrders}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 18px">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+            <h1 class="title">Orders</h1>
+            <button class="btn btn-gold"><span class="ic" style="width: 18px; height: 18px"><dc-import name="Glyph" k="plus" hint-size="18px,18px"></dc-import></span>Add order</button>
+          </div>
+          <div style="position: relative; max-width: 460px">
+            <label for="order-search" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search orders</label>
+            <span class="muted" style="position: absolute; left: 12px; top: 12px; width: 20px; height: 20px; display: inline-flex"><dc-import name="Glyph" k="search" hint-size="20px,20px"></dc-import></span>
+            <input id="order-search" class="input" style="padding-left: 42px" type="search" placeholder="Vendor, item, order or tracking no." value="{{q}}" onChange="{{onSearch}}">
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px">
+            <sc-for list="{{orderRows}}" as="o" hint-placeholder-count="6">
+              <button class="card-btn" onClick="{{o.open}}">
+                <span style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px">
+                  <span class="blk">
+                    <span class="blk serif" style="font-size: 22px; font-weight: 600; line-height: 1.1">{{o.vendor}}</span>
+                    <span class="blk muted mono">{{o.vno}}</span>
+                  </span>
+                  <span class="{{o.chipCls}}"><span class="ic" style="width: 14px; height: 14px"><dc-import name="Glyph" k="{{o.chipIcon}}" hint-size="14px,14px"></dc-import></span>{{o.statusText}}</span>
+                </span>
+                <span style="display: flex; flex-wrap: wrap; gap: 12px">
+                  <sc-for list="{{o.thumbs}}" as="t" hint-placeholder-count="2">
+                    <span class="{{t.cls}}" style="width: 56px; height: 56px; padding: 9px" title="{{t.n}}">
+                      <dc-import name="Glyph" k="{{t.g}}" hint-size="38px,38px"></dc-import>
+                      <span class="qty num">{{t.q}}</span>
+                    </span>
+                  </sc-for>
+                </span>
+                <span class="blk">
+                  <span style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px">
+                    <sc-for list="{{o.segs}}" as="sg" hint-placeholder-count="8"><span class="{{sg.cls}}"></span></sc-for>
+                  </span>
+                  <span class="{{o.captionCls}}" style="display: block; margin-top: 6px; font-size: 12px">{{o.caption}}</span>
+                </span>
+                <span style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center" class="muted small">
+                  <span style="display: inline-flex; gap: 6px; align-items: center"><span class="ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="truck" hint-size="16px,16px"></dc-import></span>Shipped <span class="num" style="color: var(--ink); font-weight: 600">{{o.shipText}}</span></span>
+                  <span style="display: inline-flex; gap: 6px; align-items: center"><span class="ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="warehouse" hint-size="16px,16px"></dc-import></span>At forwarder <span class="num" style="color: var(--ink); font-weight: 600">{{o.recText}}</span></span>
+                  <span style="display: inline-flex; gap: 6px; align-items: center"><span class="ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="calendar" hint-size="16px,16px"></dc-import></span>Next <span class="num" style="color: var(--ink); font-weight: 600">{{o.next}}</span></span>
+                </span>
+              </button>
+            </sc-for>
+          </div>
+          <sc-if value="{{noOrders}}" hint-placeholder-val="{{ false }}"><p class="muted">No match for “{{q}}”.</p></sc-if>
+        </div>
+      </sc-if>
+
+      <!-- ORDER DETAIL -->
+      <sc-if value="{{isDetail}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 18px">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 14px">
+            <button class="btn" onClick="{{backToOrders}}"><span class="ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="back" hint-size="16px,16px"></dc-import></span>Orders</button>
+            <div style="flex: 1; min-width: 200px">
+              <h1 class="title">{{order.vendor}}</h1>
+              <p class="muted mono">{{order.vno}}</p>
+            </div>
+            <span class="chip c-muted"><span class="ic" style="width: 14px; height: 14px"><dc-import name="Glyph" k="folder" hint-size="14px,14px"></dc-import></span>{{order.project}}</span>
+            <span class="chip c-muted"><span class="ic" style="width: 14px; height: 14px"><dc-import name="Glyph" k="receipt" hint-size="14px,14px"></dc-import></span>Ordered {{order.date}}</span>
+          </div>
+
+          <section class="card" style="padding: 4px 16px">
+            <sc-for list="{{order.lines}}" as="ln" hint-placeholder-count="3">
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line)">
+                <span class="{{ln.thumbCls}}" style="width: 64px; height: 64px; padding: 10px"><dc-import name="Glyph" k="{{ln.g}}" hint-size="44px,44px"></dc-import><span class="qty num">{{ln.q}}</span></span>
+                <div style="flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                  <p style="font-weight: 600">{{ln.n}}</p>
+                  <p class="muted small">{{ln.o}}</p>
+                  <span style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center" class="small">
+                    <span class="ic muted" style="width: 14px; height: 14px"><dc-import name="Glyph" k="calendar" hint-size="14px,14px"></dc-import></span><span class="muted">ETA</span><span class="num" style="font-weight: 600">{{ln.eta}}</span>
+                  </span>
+                </div>
+                <div style="flex: 999 1 460px; min-width: 0; overflow-x: auto" role="img" aria-label="{{ln.aria}}">
+                  <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; min-width: 460px">
+                    <sc-for list="{{ln.segs}}" as="sg" hint-placeholder-count="8">
+                      <div style="display: flex; flex-direction: column; gap: 6px">
+                        <span class="{{sg.cls}}"></span>
+                        <span class="{{sg.labCls}}" style="font-size: 11px; line-height: 1.2">{{sg.label}}</span>
+                      </div>
+                    </sc-for>
+                  </div>
+                  <sc-if value="{{ln.hasFlag}}" hint-placeholder-val="{{ false }}">
+                    <span style="display: inline-flex; margin-top: 8px" class="{{ln.flagCls}}"><span class="ic" style="width: 14px; height: 14px"><dc-import name="Glyph" k="alert" hint-size="14px,14px"></dc-import></span>{{ln.flagText}}</span>
+                  </sc-if>
+                </div>
+              </div>
+            </sc-for>
+            <div style="display: flex; flex-wrap: wrap; gap: 14px; padding: 12px 0" class="muted tiny">
+              <span style="display: inline-flex; gap: 6px; align-items: center"><span class="seg seg-done" style="width: 22px"></span>Done</span>
+              <span style="display: inline-flex; gap: 6px; align-items: center"><span class="seg seg-part" style="width: 22px"></span>Partly done</span>
+              <span style="display: inline-flex; gap: 6px; align-items: center"><span class="seg seg-warn" style="width: 22px"></span>Problem here</span>
+              <span style="display: inline-flex; gap: 6px; align-items: center"><span class="seg seg-todo" style="width: 22px"></span>Not yet</span>
+            </div>
+          </section>
+
+          <section style="display: flex; flex-direction: column; gap: 10px">
+            <h2 class="h2"><span class="ic k-gold" style="width: 18px; height: 18px"><dc-import name="Glyph" k="box" hint-size="18px,18px"></dc-import></span>Shipments</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 560px), 1fr)); gap: 12px">
+              <sc-for list="{{order.cards}}" as="sh" hint-placeholder-count="2">
+                <dc-import name="ShipCard" s="{{sh}}" hint-size="100%,280px"></dc-import>
+              </sc-for>
+            </div>
+            <sc-if value="{{order.noPk}}" hint-placeholder-val="{{ false }}"><p class="card muted small" style="padding: 16px">Not shipped yet</p></sc-if>
+          </section>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; align-items: start">
+            <section class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+              <h2 class="h2"><span class="ic k-gold" style="width: 18px; height: 18px"><dc-import name="Glyph" k="clock" hint-size="18px,18px"></dc-import></span>History</h2>
+              <sc-for list="{{order.tl}}" as="e" hint-placeholder-count="3">
+                <div style="display: flex; gap: 10px; align-items: flex-start; font-size: 13px">
+                  <span class="num muted" style="width: 48px; flex: none">{{e.d}}</span>
+                  <span style="flex: 1">{{e.x}}</span>
+                  <span class="chip c-muted" style="font-size: 11px; padding: 2px 8px"><span class="ic" style="width: 12px; height: 12px"><dc-import name="Glyph" k="{{e.icon}}" hint-size="12px,12px"></dc-import></span>{{e.srcTitle}}</span>
+                </div>
+              </sc-for>
+            </section>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- SHIPMENTS -->
+      <sc-if value="{{isAttention}}" hint-placeholder-val="{{ true }}">
+       <div style="display: flex; flex-direction: column; gap: 12px">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+          <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+            <div class="card" style="padding: 10px 14px; display: flex; align-items: center; gap: 12px">
+              <span class="{{k.cls}}" style="width: 22px; height: 22px"><dc-import name="Glyph" k="{{k.icon}}" hint-size="22px,22px"></dc-import></span>
+              <span style="flex: 1; min-width: 0"><span class="blk small" style="font-weight: 600">{{k.label}}</span><span class="blk muted tiny">{{k.sub}}</span></span>
+              <span class="num" style="font-size: 22px; font-weight: 700">{{k.value}}</span>
+            </div>
+          </sc-for>
+        </div>
+
+        <div class="ws-row">
+
+          <section class="card trk-panel" style="flex: 1 1 28%; min-width: min(340px, 100%); box-sizing: border-box; padding: 14px 12px 12px; display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; align-items: center; gap: 10px; padding: 0 4px">
+              <h1 style="font-size: 16px; font-weight: 600">Tracking list</h1>
+              <span class="chip c-muted"><span class="ic" style="width: 14px; height: 14px"><dc-import name="Glyph" k="box" hint-size="14px,14px"></dc-import></span>{{trk.total}} {{trk.unit}}</span>
+            </div>
+            <div style="position: relative">
+              <label for="trk-search" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search shipments</label>
+              <span class="muted" style="position: absolute; left: 11px; top: 10px; width: 16px; height: 16px; display: inline-flex"><dc-import name="Glyph" k="search" hint-size="16px,16px"></dc-import></span>
+              <input id="trk-search" class="input" style="min-height: 36px; padding-left: 36px; font-size: 13px; background: var(--surface2)" type="search" placeholder="Search ID, item, vendor, city" value="{{trk.q}}" onChange="{{trk.onSearch}}">
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+              <sc-for list="{{trk.pills}}" as="p" hint-placeholder-count="4">
+                <button class="{{p.cls}}" style="min-height: 34px; padding: 0 6px; gap: 5px; font-size: 12px; justify-content: center; white-space: nowrap" onClick="{{p.pick}}" aria-label="{{p.label}} {{p.n}}" title="{{p.label}}">
+                  <span class="{{p.icCls}}" style="width: 16px; height: 16px"><dc-import name="Glyph" k="{{p.icon}}" hint-size="16px,16px"></dc-import></span><span class="pill-label">{{p.label}}</span><span class="num" style="opacity: .6">{{p.n}}</span>
+                </button>
+              </sc-for>
+            </div>
+            <sc-if value="{{trk.showUsNote}}" hint-placeholder-val="{{ false }}">
+              <button class="trk-item" style="flex-direction: row; align-items: center; gap: 10px; padding: 10px 12px" onClick="{{trk.zoomUs}}">
+                <span class="ic k-gold" style="width: 18px; height: 18px"><dc-import name="Glyph" k="truck" hint-size="18px,18px"></dc-import></span>
+                <span class="small" style="flex: 1; font-weight: 600">{{trk.usNote}}</span>
+                <span class="small" style="color: var(--gold); font-weight: 600; white-space: nowrap">Zoom in: USA →</span>
+              </button>
+            </sc-if>
+            <div style="flex: 1; position: relative; min-height: 420px">
+            <div style="position: absolute; inset: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; scrollbar-gutter: stable; padding-right: 10px; margin-right: -10px">
+              <sc-for list="{{trk.groups}}" as="gr" hint-placeholder-count="3">
+                <button class="grp-head" onClick="{{gr.toggle}}" aria-expanded="{{gr.openStr}}">
+                  <span class="ic muted" style="width: 14px; height: 14px"><dc-import name="Glyph" k="{{gr.chev}}" hint-size="14px,14px"></dc-import></span>
+                  <span class="{{gr.icCls}}" style="width: 16px; height: 16px"><dc-import name="Glyph" k="{{gr.icon}}" hint-size="16px,16px"></dc-import></span>
+                  <span class="mono" style="font-size: 12px; font-weight: 700">{{gr.title}}</span>
+                  <sc-if value="{{gr.hasSub}}" hint-placeholder-val="{{ true }}"><span class="muted" style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{gr.sub}}</span></sc-if>
+                  <span style="flex: 1"></span>
+                  <sc-if value="{{gr.hasProb}}" hint-placeholder-val="{{ false }}"><span class="chip c-high" style="font-size: 11px; padding: 2px 8px"><span class="ic" style="width: 12px; height: 12px"><dc-import name="Glyph" k="alert" hint-size="12px,12px"></dc-import></span>{{gr.probN}}</span></sc-if>
+                  <span class="muted num" style="white-space: nowrap">{{gr.stat}}</span>
+                </button>
+                <sc-if value="{{gr.open}}" hint-placeholder-val="{{ true }}">
+                <sc-if value="{{gr.empty}}" hint-placeholder-val="{{ false }}"><p class="muted tiny" style="padding: 0 4px 4px">{{gr.emptyText}}</p></sc-if>
+              <sc-for list="{{gr.items}}" as="t" hint-placeholder-count="3">
+                <button id="{{t.domId}}" class="{{t.cls}}" onClick="{{t.pick}}" aria-pressed="{{t.pressed}}">
+                  <span style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+                    <span class="mono" style="font-size: 14px; font-weight: 700; color: var(--ink)">{{t.id}}</span>
+                    <span class="{{t.statCls}}">{{t.status}}</span>
+                  </span>
+                  <span class="{{t.legsCls}}" role="img" aria-label="{{t.legAria}}">
+                    <sc-for list="{{t.legs}}" as="lg" hint-placeholder-count="3">
+                      <span class="blk">
+                        <span class="{{lg.labCls}}"><span class="ic" style="width: 12px; height: 12px"><dc-import name="Glyph" k="{{lg.icon}}" hint-size="12px,12px"></dc-import></span>{{lg.label}}</span>
+                        <span class="leg-track"><span class="{{lg.fillCls}}" style="width: {{lg.w}}"></span><sc-if value="{{lg.hasDot}}" hint-placeholder-val="{{ false }}"><span class="{{lg.dotCls}}" style="left: {{lg.w}}"></span></sc-if></span>
+                      </span>
+                    </sc-for>
+                  </span>
+                  <span style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 500">
+                    <span>{{t.legText}}</span><sc-if value="{{t.hasDur}}" hint-placeholder-val="{{ true }}"><span class="muted small" style="white-space: nowrap">{{t.dur}}</span></sc-if>
+                  </span>
+                  <span style="display: flex; justify-content: space-between; gap: 8px" class="small">
+                    <span class="muted" style="display: inline-flex; gap: 6px; align-items: center; min-width: 0"><span class="ic" style="width: 14px; height: 14px; color: var(--gold)"><dc-import name="Glyph" k="{{t.g}}" hint-size="14px,14px"></dc-import></span>{{t.what}}</span>
+                    <span style="white-space: nowrap"><span class="muted">{{t.etaLabel}}</span> <strong>{{t.eta}}</strong></span>
+                  </span>
+                </button>
+              </sc-for>
+                </sc-if>
+              </sc-for>
+              <sc-if value="{{trk.none}}" hint-placeholder-val="{{ false }}"><p class="muted small">No shipments match.</p></sc-if>
+            </div>
+            </div>
+          </section>
+
+          <div class="card ws-map" style="flex: 999 1 620px; min-width: 0; padding: 0; overflow: hidden; position: relative; background: var(--map-bg)">
+            <dc-import name="LiveMap" compact="{{ true }}" focus="{{trk.focus}}" on-select="{{trk.onMapSelect}}" on-clear="{{trk.onMapClear}}" view="{{trk.view}}" on-view="{{trk.setView}}" inset="{{mapInset}}" on-open="{{openFromMap}}" hint-size="100%,600px"></dc-import>
+
+            <sc-if value="{{hasSel}}" hint-placeholder-val="{{ true }}">
+            <section class="detail-dock">
+              <div style="display: flex; gap: 22px; border-bottom: 1px solid var(--line)" role="tablist">
+                <sc-for list="{{trk.tabs}}" as="tb" hint-placeholder-count="3">
+                  <button class="{{tb.cls}}" role="tab" aria-selected="{{tb.on}}" onClick="{{tb.pick}}">{{tb.label}}</button>
+                </sc-for>
+              </div>
+
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+                <h2 class="mono" style="font-size: 18px; font-weight: 700">{{d.id}}</h2>
+                <span class="{{d.statCls}}" style="font-size: 12px">{{d.status}}</span>
+                <span style="flex: 1"></span>
+                <sc-if value="{{d.hasOrder}}" hint-placeholder-val="{{ true }}"><button class="btn" onClick="{{d.open}}"><span class="ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="arrow" hint-size="16px,16px"></dc-import></span>Open order</button></sc-if>
+              </div>
+
+              <div class="dock-body">
+              <sc-if value="{{d.tabOverview}}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+                  <div style="flex: 0 1 180px; display: flex; flex-direction: column; gap: 8px">
+                    <span style="width: 150px; height: 75px; display: inline-flex; color: var(--gold)"><dc-import name="Glyph" k="{{d.vehicle}}" hint-size="150px,75px"></dc-import></span>
+                    <p style="font-weight: 600; font-size: 16px">{{d.carrier}}</p>
+                    <p class="muted small">{{d.service}}</p>
+                  </div>
+                  <div style="flex: 999 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+                    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px">
+                      <span style="font-weight: 600">Route</span>
+                      <span class="muted tiny" style="text-transform: uppercase; letter-spacing: .06em">{{d.progressLabel}} <strong style="color: var(--ink)">{{d.progressValue}}</strong></span>
+                    </div>
+                    <div class="{{d.legsCls}}" role="img" aria-label="{{d.legAria}}">
+                      <sc-for list="{{d.legs}}" as="lg" hint-placeholder-count="3">
+                        <span class="blk">
+                          <span class="{{lg.labCls}}"><span class="ic" style="width: 14px; height: 14px"><dc-import name="Glyph" k="{{lg.icon}}" hint-size="14px,14px"></dc-import></span>{{lg.label}}</span>
+                          <span class="leg-track"><span class="{{lg.fillCls}}" style="width: {{lg.w}}"></span><sc-if value="{{lg.hasDot}}" hint-placeholder-val="{{ false }}"><span class="{{lg.dotCls}}" style="left: {{lg.w}}"></span></sc-if></span>
+                        </span>
+                      </sc-for>
+                    </div>
+                    <p class="small" style="font-weight: 600">{{d.legText}}</p>
+                    <div class="stops">
+                      <sc-for list="{{d.hist}}" as="sp" hint-placeholder-count="4">
+                        <div class="{{sp.cls}}">
+                          <span class="stop-dot"></span>
+                          <span style="min-width: 0"><span class="blk stop-name">{{sp.name}}</span><span class="blk muted tiny">{{sp.sub}}</span></span>
+                          <span class="stop-date num">{{sp.date}}</span>
+                        </div>
+                      </sc-for>
+                    </div>
+                    <sc-if value="{{d.hasUpcoming}}" hint-placeholder-val="{{ true }}">
+                      <span class="muted tiny" style="font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding-top: 4px">Upcoming</span>
+                      <div class="stops">
+                        <sc-for list="{{d.upcoming}}" as="sp" hint-placeholder-count="2">
+                          <div class="{{sp.cls}}">
+                            <span class="stop-dot"></span>
+                            <span style="min-width: 0"><span class="blk stop-name">{{sp.name}}</span><span class="blk muted tiny">{{sp.sub}}</span></span>
+                            <span class="stop-date num">{{sp.date}}</span>
+                          </div>
+                        </sc-for>
+                      </div>
+                    </sc-if>
+                  </div>
+                  <div style="flex: 0 1 190px; display: flex; flex-direction: column; gap: 10px">
+                    <div class="tile" style="padding: 12px">
+                      <span style="display: flex; justify-content: space-between; align-items: center"><span class="ic muted" style="width: 16px; height: 16px"><dc-import name="Glyph" k="clock" hint-size="16px,16px"></dc-import></span><span class="{{d.estCls}}" style="font-size: 12px; font-weight: 700">{{d.estTag}}</span></span>
+                      <span class="small" style="font-weight: 600">Estimate</span>
+                      <span class="muted small num">{{d.estDate}}</span>
+                    </div>
+                    <div class="tile" style="padding: 12px">
+                      <span style="display: flex; justify-content: space-between; align-items: center"><span class="ic muted" style="width: 16px; height: 16px"><dc-import name="Glyph" k="folder" hint-size="16px,16px"></dc-import></span><span class="muted mono" style="font-size: 11px">{{d.quote}}</span></span>
+                      <span class="small" style="font-weight: 600">Project</span>
+                      <span class="muted small">{{d.project}}</span>
+                    </div>
+                  </div>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+                  <span class="muted small" style="font-weight: 600">In this shipment</span>
+                  <sc-for list="{{d.items}}" as="it" hint-placeholder-count="1">
+                    <span class="chip c-muted" style="padding: 4px 10px 4px 4px"><span class="thumb" style="width: 28px; height: 28px; padding: 5px; border-radius: 8px"><dc-import name="Glyph" k="{{it.g}}" hint-size="18px,18px"></dc-import></span>{{it.n}}</span>
+                  </sc-for>
+                </div>
+                <sc-if value="{{d.hasNote}}" hint-placeholder-val="{{ false }}">
+                  <div class="{{d.noteCls}}" style="display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 600"><span class="ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="alert" hint-size="16px,16px"></dc-import></span>{{d.note}}</div>
+                </sc-if>
+              </sc-if>
+
+              <sc-if value="{{d.tabTimeline}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 12px">
+                  <sc-for list="{{d.events}}" as="e" hint-placeholder-count="3">
+                    <div style="display: flex; gap: 12px; align-items: flex-start; font-size: 13px">
+                      <span class="num muted" style="width: 52px; flex: none">{{e.d}}</span>
+                      <span style="flex: 1">{{e.x}}</span>
+                      <span class="chip c-muted" style="font-size: 11px; padding: 2px 8px"><span class="ic" style="width: 12px; height: 12px"><dc-import name="Glyph" k="{{e.icon}}" hint-size="12px,12px"></dc-import></span>{{e.src}}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+
+              <sc-if value="{{d.tabDocs}}" hint-placeholder-val="{{ false }}">
+                <div style="display: flex; flex-direction: column; gap: 10px">
+                  <sc-for list="{{d.docs}}" as="doc" hint-placeholder-count="2">
+                    <div style="display: flex; gap: 12px; align-items: center">
+                      <span class="thumb" style="width: 40px; height: 40px; padding: 10px"><dc-import name="Glyph" k="{{doc.icon}}" hint-size="20px,20px"></dc-import></span>
+                      <span style="flex: 1"><span class="blk" style="font-weight: 600; font-size: 13px">{{doc.name}}</span><span class="blk muted small">{{doc.from}}</span></span>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+              </div>
+            </section>
+            </sc-if>
+          </div>
+        </div>
+
+        <section class="card" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: baseline">
+            <h2 class="h2">Where everything is</h2>
+            <span class="muted small">pieces at each step · red = problem</span>
+          </div>
+          <div style="overflow-x: auto">
+            <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; min-width: 760px">
+              <sc-for list="{{pipe}}" as="st" hint-placeholder-count="8">
+                <div style="display: flex; flex-direction: column; gap: 8px">
+                  <div class="{{st.segCls}}" style="height: 12px"></div>
+                  <span class="{{st.icCls}}" style="width: 22px; height: 22px"><dc-import name="Glyph" k="{{st.icon}}" hint-size="22px,22px"></dc-import></span>
+                  <span style="font-weight: 600; font-size: 13px">{{st.label}}</span>
+                  <span class="serif num" style="font-size: 30px; font-weight: 600; line-height: 1">{{st.count}}</span>
+                  <span class="muted tiny">{{st.sub}}</span>
+                  <sc-for list="{{st.problems}}" as="pr" hint-placeholder-count="1">
+                    <span class="chip c-high" style="font-size: 11px; padding: 3px 8px; align-self: flex-start">{{pr.label}} {{pr.n}}</span>
+                  </sc-for>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </section>
+       </div>
+      </sc-if>
+
+      <!-- REVIEW -->
+      <sc-if value="{{isReview}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 18px">
+          <h1 class="title">Check these emails</h1>
+          <sc-for list="{{review}}" as="rv" hint-placeholder-count="3">
+            <article class="card" style="padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center">
+              <span class="thumb" style="width: 48px; height: 48px; padding: 12px"><dc-import name="Glyph" k="mail" hint-size="24px,24px"></dc-import></span>
+              <div style="flex: 999 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+                <p style="font-weight: 600">{{rv.from}} <span class="muted small" style="font-weight: 500">· {{rv.when}}</span></p>
+                <p style="font-size: 13px">“{{rv.subj}}”</p>
+                <p class="muted small">{{rv.why}}</p>
+              </div>
+              <sc-if value="{{rv.open}}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; gap: 8px">
+                  <button class="btn btn-gold" onClick="{{rv.handle}}"><span class="ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="check" hint-size="16px,16px"></dc-import></span>{{rv.a1}}</button>
+                  <button class="btn" onClick="{{rv.handle}}"><span class="ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="x" hint-size="16px,16px"></dc-import></span>Ignore</button>
+                </div>
+              </sc-if>
+              <sc-if value="{{rv.done}}" hint-placeholder-val="{{ false }}"><span class="chip c-ok">Done</span></sc-if>
+            </article>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <!-- PROJECTS -->
+      <sc-if value="{{isProjects}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 18px">
+          <h1 class="title">Projects</h1>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px">
+            <sc-for list="{{projects}}" as="pj" hint-placeholder-count="3">
+              <article class="card" style="padding: 18px; display: flex; flex-direction: column; gap: 14px">
+                <div style="display: flex; justify-content: space-between; gap: 8px; align-items: flex-start">
+                  <div>
+                    <h2 class="serif" style="font-size: 24px; font-weight: 600; line-height: 1.1">{{pj.name}}</h2>
+                    <p class="muted mono">{{pj.quote}}</p>
+                  </div>
+                  <sc-if value="{{pj.hasAlerts}}" hint-placeholder-val="{{ true }}"><span class="chip c-high"><span class="ic" style="width: 14px; height: 14px"><dc-import name="Glyph" k="alert" hint-size="14px,14px"></dc-import></span>{{pj.alerts}} problems</span></sc-if>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 8px">
+                  <sc-for list="{{pj.thumbs}}" as="t" hint-placeholder-count="4">
+                    <span class="thumb" style="width: 48px; height: 48px; padding: 8px" title="{{t.n}}"><dc-import name="Glyph" k="{{t.g}}" hint-size="32px,32px"></dc-import></span>
+                  </sc-for>
+                </div>
+                <div>
+                  <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px">
+                    <sc-for list="{{pj.segs}}" as="sg" hint-placeholder-count="8"><span class="{{sg.cls}}"></span></sc-for>
+                  </div>
+                  <p class="small" style="margin-top: 6px; display: flex; gap: 6px; align-items: center"><span class="ic muted" style="width: 14px; height: 14px"><dc-import name="Glyph" k="warehouse" hint-size="14px,14px"></dc-import></span><span class="muted">At forwarder</span><span class="num" style="font-weight: 600">{{pj.rec}} / {{pj.total}}</span></p>
+                </div>
+                <div style="display: flex; flex-wrap: wrap; gap: 6px">
+                  <sc-for list="{{pj.orders}}" as="o" hint-placeholder-count="2">
+                    <button class="pill" style="font-size: 12px" onClick="{{o.open}}"><span class="{{o.dotCls}}" style="width: 14px; height: 14px; display: inline-flex"><dc-import name="Glyph" k="{{o.chipIcon}}" hint-size="14px,14px"></dc-import></span>{{o.vendor}}</button>
+                  </sc-for>
+                </div>
+              </article>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- SOURCES -->
+      <sc-if value="{{isSources}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 18px">
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+            <h1 class="title">Sources</h1>
+            <span class="chip c-muted">Examples</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px">
+            <sc-for list="{{sources}}" as="s" hint-placeholder-count="6">
+              <article class="card" style="padding: 16px; display: flex; gap: 12px; align-items: center">
+                <span class="thumb" style="width: 44px; height: 44px; padding: 11px"><dc-import name="Glyph" k="{{s.icon}}" hint-size="22px,22px"></dc-import></span>
+                <div style="flex: 1; min-width: 0">
+                  <p style="font-weight: 600; font-size: 13px">{{s.name}}</p>
+                  <p class="muted small">{{s.last}}</p>
+                </div>
+                <span class="{{s.cls}}">{{s.status}}</span>
+              </article>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <!-- SETTINGS -->
+      <sc-if value="{{isSettings}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 18px">
+          <h1 class="title">Alert rules</h1>
+          <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px">
+            <sc-for list="{{settings}}" as="st" hint-placeholder-count="5">
+              <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 10px">
+                <span class="{{st.icCls}}" style="width: 24px; height: 24px"><dc-import name="Glyph" k="{{st.icon}}" hint-size="24px,24px"></dc-import></span>
+                <label for="{{st.id}}" style="font-weight: 600; font-size: 13px">{{st.label}}</label>
+                <input id="{{st.id}}" class="input num" value="{{st.value}}" onChange="{{st.change}}">
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+    </main>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+var TODAY = '2026-10-23';
+var CUTOFF = '2026-11-14';
+var SAILS = '2026-11-21';
+
+var ORDERS = [
+  { id: 'ARC-00101', vendor: 'West Elm', vno: 'WE-DEMO-48213', project: 'Bangkok Living Room', quote: 'AS-2026-101', date: 'Oct 2', dateD: '2026-10-02',
+    lines: [
+      { n: 'Dining Chair', g: 'chair', o: 'Oak · Velvet, Dusty Blush', q: 4, s: 4, dv: 0, r: 0, eta: 'Oct 27', etaD: '2026-10-27', ct: 'transit' },
+      { n: 'Dining Table', g: 'table', o: '72" · Walnut', q: 1, s: 0, dv: 0, r: 0, bo: 1, warn: 1, ps: 0, pc: 1, flag: 'Backordered', ft: 'high', eta: 'Nov 18', etaD: '2026-11-18', ct: 'high' },
+      { n: 'Pendant Light', g: 'pendant', o: 'Large · Antique Brass', q: 2, s: 2, dv: 2, r: 2, eta: 'Oct 16', recD: '2026-10-16' }
+    ],
+    pk: [
+      { g: 'chair', c: 'UPS', tr: '1Z-DEMO-0001', ct: 'Dining Chair ×2', st: 'transit', d: 'Oct 27', etaD: '2026-10-27', map: 'v1', t: 0.55 },
+      { g: 'chair', c: 'UPS', tr: '1Z-DEMO-0002', ct: 'Dining Chair ×2', st: 'transit', d: 'Oct 28', etaD: '2026-10-28', map: 'v1', t: 0.55 },
+      { g: 'pendant', c: 'UPS', tr: '1Z-DEMO-0003', ct: 'Pendant Light ×2', st: 'received', d: 'Oct 16' }
+    ],
+    tl: [
+      { d: 'Oct 21', src: 'mail', x: 'Table backordered: Nov 2 → Nov 18' },
+      { d: 'Oct 20', src: 'mail', x: '2 boxes shipped (UPS)' },
+      { d: 'Oct 17', src: 'warehouse', x: 'Pendants received, good' },
+      { d: 'Oct 2', src: 'mail', x: 'Order confirmed' }
+    ] },
+  { id: 'ARC-00102', vendor: 'Pottery Barn', vno: 'PB-DEMO-77301', project: 'Sukhumvit Residence', quote: 'AS-2026-102', date: 'Sep 28', dateD: '2026-09-28',
+    lines: [
+      { n: 'Sofa', g: 'sofa', o: '3-seat · Linen, Oatmeal', q: 1, s: 1, dv: 0, r: 0, eta: 'Oct 30', etaD: '2026-10-30', ct: 'transit' },
+      { n: 'Wool Rug', g: 'rug', o: '9′ × 12′ · Ivory', q: 1, s: 1, dv: 1, r: 0, warn: 3, ps: 2, pc: 1, flag: 'Not confirmed', ft: 'high', eta: 'Oct 16', etaD: '2026-10-16', ct: 'high' }
+    ],
+    pk: [
+      { g: 'sofa', c: 'White-glove', tr: 'no tracking', ct: 'Sofa', st: 'scheduled', d: 'Oct 30', etaD: '2026-10-30', map: 'v2', t: 0.22 },
+      { g: 'rug', c: 'FedEx', tr: 'DEMO-7781-0002', ct: 'Wool Rug', st: 'delivered', d: 'Oct 16', map: 'v6', t: 1 }
+    ],
+    tl: [
+      { d: 'Oct 23', src: 'bolt', x: 'Rug: 7 days, no forwarder confirmation' },
+      { d: 'Oct 19', src: 'mail', x: 'Sofa delivery booked Oct 30' },
+      { d: 'Oct 16', src: 'truck', x: 'Rug delivered (FedEx)' },
+      { d: 'Sep 28', src: 'mail', x: 'Order confirmed' }
+    ] },
+  { id: 'ARC-00103', vendor: 'RH', vno: 'RH-DEMO-55102', project: 'Sukhumvit Residence', quote: 'AS-2026-102', date: 'Sep 20', dateD: '2026-09-20',
+    lines: [
+      { n: 'Modular Sofa', g: 'sofa2', o: '3-piece · Belgian Linen, Fog', q: 1, s: 0, dv: 0, r: 0, flag: 'Special order, after cutoff', ft: 'medium', eta: 'Jan 12', etaD: '2027-01-12', ct: 'high' },
+      { n: 'Coffee Table', g: 'coffee', o: 'Weathered Oak', q: 1, s: 0, dv: 0, r: 0, x: true, ps: 0, pc: 1, flag: 'Cancelled', ft: 'high', eta: '—' }
+    ],
+    pk: [],
+    tl: [
+      { d: 'Oct 22', src: 'mail', x: 'Coffee table cancelled' },
+      { d: 'Sep 20', src: 'mail', x: 'Order confirmed' }
+    ] },
+  { id: 'ARC-00104', vendor: 'Crate & Barrel', vno: 'CB-DEMO-22917', project: 'Hua Hin Villa', quote: 'AS-2026-103', date: 'Oct 5', dateD: '2026-10-05',
+    lines: [
+      { n: 'Bed, King', g: 'bed', o: 'Natural Oak · 2 boxes', q: 1, s: 1, dv: 0, r: 0, warn: 2, ps: 1, pc: 1, flag: 'Book delivery', ft: 'medium', eta: 'Not booked' },
+      { n: 'Nightstand', g: 'nightstand', o: 'Natural Oak', q: 2, s: 2, dv: 0, r: 0, eta: 'Oct 26', etaD: '2026-10-26', ct: 'transit' }
+    ],
+    pk: [
+      { g: 'bed', c: 'LTL freight', tr: 'PRO DEMO-4410-A', ct: 'Bed · headboard', st: 'appt', d: 'Not booked', map: 'v4', t: 0 },
+      { g: 'bed', c: 'LTL freight', tr: 'PRO DEMO-4410-B', ct: 'Bed · frame', st: 'appt', d: 'Not booked', map: 'v4', t: 0 },
+      { g: 'nightstand', c: 'FedEx', tr: 'DEMO-5521-0003', ct: 'Nightstand ×2', st: 'transit', d: 'Oct 26', etaD: '2026-10-26', map: 'v3', t: 0.7 }
+    ],
+    tl: [
+      { d: 'Oct 22', src: 'mail', x: 'Carrier: book bed delivery' },
+      { d: 'Oct 18', src: 'mail', x: 'Bed + nightstands shipped' },
+      { d: 'Oct 5', src: 'mail', x: 'Order confirmed' }
+    ] },
+  { id: 'ARC-00105', vendor: 'CB2', vno: 'CB2-DEMO-90114', project: 'Bangkok Living Room', quote: 'AS-2026-101', date: 'Oct 22', dateD: '2026-10-22',
+    lines: [ { n: 'Side Table', g: 'sidetable', o: 'Round 18″ · Marble', q: 2, s: 0, dv: 0, r: 0, eta: 'Nov 5', etaD: '2026-11-05', ct: 'transit' } ],
+    pk: [],
+    tl: [ { d: 'Oct 22', src: 'mail', x: 'Order found in Gmail' } ] },
+  { id: 'ARC-00106', vendor: 'Rejuvenation', vno: 'RJ-DEMO-33840', project: 'Sukhumvit Residence', quote: 'AS-2026-102', date: 'Oct 1', dateD: '2026-10-01',
+    lines: [ { n: 'Wall Sconce', g: 'sconce', o: 'Aged Brass · Opal Glass', q: 6, s: 4, dv: 4, r: 4, bo: 2, warn: 1, ps: 0, pc: 2, flag: '2 backordered', ft: 'medium', eta: 'Dec 1 (last 2)', etaD: '2026-12-01', recD: '2026-10-20', ct: 'high' } ],
+    pk: [ { g: 'sconce', c: 'USPS', tr: 'DEMO-9400-0001', ct: 'Wall Sconce ×4', st: 'received', d: 'Oct 20' } ],
+    tl: [
+      { d: 'Oct 20', src: 'warehouse', x: '4 sconces received, good' },
+      { d: 'Oct 14', src: 'mail', x: '4 of 6 shipped, 2 → Dec 1' },
+      { d: 'Oct 1', src: 'mail', x: 'Order confirmed' }
+    ] },
+  { id: 'ARC-00107', vendor: 'Williams-Sonoma', vno: 'WS-DEMO-12077', project: 'Hua Hin Villa', quote: 'AS-2026-103', date: 'Sep 30', dateD: '2026-09-30',
+    lines: [ { n: 'Cookware Set', g: 'cookware', o: '10-piece · Stainless', q: 1, s: 1, dv: 0, r: 0, warn: 2, ps: 1, pc: 1, flag: 'No movement', ft: 'medium', eta: 'Unknown' } ],
+    pk: [ { g: 'cookware', c: 'UPS', tr: '1Z-DEMO-0077', ct: 'Cookware Set', st: 'label', d: 'Oct 8', map: 'v5', t: 0 } ],
+    tl: [
+      { d: 'Oct 23', src: 'bolt', x: 'No tracking update for 15 days' },
+      { d: 'Oct 8', src: 'mail', x: 'Shipped, UPS label created' },
+      { d: 'Sep 30', src: 'mail', x: 'Order confirmed' }
+    ] }
+];
+
+var ALERTS = [
+  { id: 'A1', sev: 'high', icon: 'clock', short: 'Backordered', thumb: 'table', order: 'ARC-00101', item: 'Dining Table', delta: 'Nov 2 → Nov 18', tag: '+16 days', detail: 'West Elm moved the date.', impact: 'Misses container TH-C01 (cutoff Nov 14).', action: 'Ask for an earlier date or move to next container.', ev: 'West Elm email, Oct 21' },
+  { id: 'A2', sev: 'high', icon: 'xcircle', short: 'Cancelled', thumb: 'coffee', order: 'ARC-00103', item: 'Coffee Table', delta: 'Refund: not stated', tag: '', detail: 'RH cancelled 1 of 1.', impact: 'In customer quote AS-2026-102.', action: 'Tell the customer, pick a replacement.', ev: 'RH email, Oct 22' },
+  { id: 'A3', sev: 'high', icon: 'warehouse', short: 'Not confirmed', thumb: 'rug', order: 'ARC-00102', item: 'Wool Rug', delta: 'Delivered Oct 16', tag: '7 days', detail: 'FedEx says delivered; forwarder has not confirmed (limit 5 days).', impact: 'Could be lost or misdelivered.', action: 'Email the forwarder with the tracking no.', ev: 'FedEx tracking, Oct 16' },
+  { id: 'A4', sev: 'medium', icon: 'pause', short: 'No movement', thumb: 'cookware', order: 'ARC-00107', item: 'Cookware Set', delta: 'Last scan Oct 8', tag: '15 days', detail: 'Only “Label created”.', impact: 'May not have left the vendor.', action: 'Ask Williams-Sonoma if it shipped.', ev: 'UPS tracking, Oct 8' },
+  { id: 'A5', sev: 'medium', icon: 'split', short: 'Partial', thumb: 'sconce', order: 'ARC-00106', item: 'Wall Sconce', delta: '4 of 6 received', tag: '2 on Dec 1', detail: '2 pieces backordered.', impact: 'Last 2 miss the Nov 14 cutoff.', action: 'Wait, or send 4 now and 2 later.', ev: 'Rejuvenation email, Oct 14' },
+  { id: 'A6', sev: 'medium', icon: 'calendar', short: 'Book delivery', thumb: 'bed', order: 'ARC-00104', item: 'Bed, King', delta: 'Freight is waiting', tag: '', detail: 'Carrier needs a delivery appointment.', impact: 'Nothing moves until booked.', action: 'Agree a time with the forwarder.', ev: 'Crate & Barrel email, Oct 22' },
+  { id: 'A7', sev: 'info', icon: 'pluscircle', short: 'New order', thumb: 'sidetable', order: 'ARC-00105', item: 'Side Table ×2', delta: 'Imported from Gmail', tag: '', detail: 'Order confirmation read automatically.', impact: '', action: 'Check the project link.', ev: 'CB2 email, Oct 22' },
+  { id: 'A8', sev: 'info', icon: 'check', short: 'Received', thumb: 'sconce', order: 'ARC-00106', item: 'Wall Sconce ×4', delta: 'Good condition', tag: '', detail: 'Forwarder confirmed 4 pieces.', impact: '', action: '', ev: 'Forwarder email, Oct 20' }
+];
+
+var REVIEW = [
+  { id: 'R1', from: 'Arhaus', when: 'Oct 22', subj: 'Your delivery is being scheduled', why: 'No matching order', a1: 'Create order' },
+  { id: 'R2', from: 'Forwarder', when: 'Oct 22', subj: 'Receiving report: 3 pieces', why: 'Which packages are these?', a1: 'Match' },
+  { id: 'R3', from: 'West Elm', when: 'Oct 20', subj: 'Your order has shipped', why: 'Looks like: Dining Chair (ARC-00101)', a1: 'Accept' }
+];
+
+var PROJECTS = [
+  { name: 'Bangkok Living Room', quote: 'AS-2026-101' },
+  { name: 'Sukhumvit Residence', quote: 'AS-2026-102' },
+  { name: 'Hua Hin Villa', quote: 'AS-2026-103' }
+];
+
+var SOURCES = [
+  { icon: 'mail', name: 'Gmail', status: 'Connected', t: 'ok', last: 'Synced 10 min ago' },
+  { icon: 'receipt', name: 'West Elm · PB · WS · Rejuvenation', status: 'Working', t: 'ok', last: 'Synced 10 min ago' },
+  { icon: 'receipt', name: 'Crate & Barrel · CB2', status: 'Working', t: 'ok', last: 'Synced 10 min ago' },
+  { icon: 'receipt', name: 'RH', status: '1 to check', t: 'medium', last: 'Synced 10 min ago' },
+  { icon: 'receipt', name: 'Arhaus · Article', status: 'Not built', t: 'muted', last: 'Emails go to Review' },
+  { icon: 'truck', name: 'UPS · FedEx · USPS', status: 'Planned', t: 'muted', last: 'Later milestone' },
+  { icon: 'warehouse', name: 'Forwarder emails', status: 'You confirm', t: 'transit', last: 'Shown in Review' }
+];
+
+var PK = {
+  transit: { label: 'In transit', t: 'transit', idx: 2, tone: 'ok', mark: 'truck', eta: 'ETA ', group: 'moving' },
+  scheduled: { label: 'Delivery booked', t: 'transit', idx: 2, tone: 'ok', mark: 'truck', eta: 'Delivery ', group: 'moving' },
+  appt: { label: 'Book delivery', t: 'medium', idx: 1, tone: 'me', mark: 'calendar', eta: 'ETA: ', group: 'problem', note: 'Carrier needs a delivery appointment' },
+  label: { label: 'No movement', t: 'medium', idx: 1, tone: 'me', mark: 'pause', eta: 'Last scan ', group: 'problem', note: 'No tracking update for 15 days' },
+  delivered: { label: 'Not confirmed', t: 'high', idx: 3, tone: 'hi', mark: 'alert', eta: 'Delivered ', group: 'problem', note: 'Forwarder has not confirmed after 7 days' },
+  received: { label: 'At forwarder', t: 'ok', idx: 4, tone: 'ok', mark: 'check', eta: 'Arrived ', group: 'arrived' }
+};
+var ORIGIN = { 'West Elm': 'MEM', 'Pottery Barn': 'MEM', 'Williams-Sonoma': 'MEM', 'Crate & Barrel': 'CHI', 'CB2': 'CHI', 'RH': 'BAL', 'Rejuvenation': 'PDX' };
+var CITY = { MEM: 'Memphis, TN', CHI: 'Chicago area, IL', BAL: 'Baltimore, MD', PDX: 'Portland, OR', BKK: 'Bangkok, Thailand' };
+var CONTAINERS = [
+  { id: 'TH-C00', status: 'At sea', t: 'transit', tone: 'ok', p: 0.56, eta: 'Nov 5', etaD: '2026-11-05', map: 'w1', mapTh: 't1', what: 'Earlier shipment (demo)', carrier: 'Ocean freight', service: '40 ft container · Portland → Laem Chabang', project: 'Thonglor Condo (demo)', quote: 'AS-2026-0xx', items: [{ g: 'container', n: '24 pieces' }],
+    events: [{ d: 'Oct 9', x: 'Sailed from Portland', src: 'Forwarder', icon: 'ship' }, { d: 'Oct 7', x: 'Loaded and sealed', src: 'Forwarder', icon: 'container' }],
+    stops: [['Loaded in Portland', '24 pieces · sealed', 'Oct 7', 'done'], ['Sailed from Portland', 'Ocean freight · 40 ft container', 'Oct 9', 'done'], ['Arrives Laem Chabang', 'ETA · 13 days from today', 'Nov 5', 'now'], ['Customs cleared', 'Thai customs, Laem Chabang', '—', 'todo'], ['Delivered to customer', 'Thonglor Condo (demo)', '—', 'todo']] },
+  { id: 'TH-C01', status: 'Loading', t: 'medium', tone: 'me', p: 0, eta: 'Dec 20', etaD: '2026-12-20', map: 'w2', what: '6 of 18 pieces in', carrier: 'Ocean freight', service: '40 ft container · cutoff Nov 14 · sails Nov 21', project: 'Bangkok Living Room + Sukhumvit Residence', quote: 'AS-2026-101/102', items: [{ g: 'pendant', n: 'Pendant Light ×2' }, { g: 'sconce', n: 'Wall Sconce ×4' }],
+    stops: [['Loading in Portland', '6 of 18 pieces in · 4 may miss the cutoff', 'Nov 14', 'me'], ['Sails from Portland', 'Planned', 'Nov 21', 'todo'], ['Arrives Laem Chabang', 'Planned', 'Dec 20', 'todo'], ['Customs cleared', 'Thai customs, Laem Chabang', '—', 'todo'], ['Delivered to customers', 'Bangkok Living Room · Sukhumvit Residence', '—', 'todo']],
+    note: '4 items may miss the Nov 14 cutoff', events: [{ d: 'Oct 20', x: '4 sconces added', src: 'Forwarder', icon: 'warehouse' }, { d: 'Oct 17', x: '2 pendants added', src: 'Forwarder', icon: 'warehouse' }] }
+];
+var PKG_STEPS =[['receipt', 'Ordered'], ['box', 'Shipped'], ['truck', 'In transit'], ['pin', 'Delivered'], ['warehouse', 'At forwarder']];
+var BOX_STEPS = [['warehouse', 'At forwarder'], ['container', 'Loaded'], ['ship', 'At sea'], ['shield', 'Customs'], ['home', 'Customer']];
+
+/* One shipment card: progress line + 5 labelled steps */
+function makeCard(base, stepDefs, idx, tone) {
+  var steps = stepDefs.map(function (d, i) {
+    return { icon: d[0], label: d[1], cls: 'st ' + (i < idx ? 'st-done' : i === idx ? 'st-' + tone : 'st-todo') };
+  });
+  return Object.assign({
+    steps: steps, tone: tone,
+    pos: (10 + idx * 20) + '%', lineW: (idx * 20) + '%',
+    lineCls: 'sc-line ln-' + tone, markCls: 'sc-mark mk-' + tone,
+    aria: 'Now at: ' + stepDefs[idx][1]
+  }, base);
+}
+
+var STAGES = [
+  { icon: 'receipt', label: 'Ordered', sub: 'waiting to ship' },
+  { icon: 'truck', label: 'Shipped', sub: 'on the way' },
+  { icon: 'box', label: 'Delivered', sub: 'not yet confirmed' },
+  { icon: 'warehouse', label: 'At forwarder', sub: 'in Portland' },
+  { icon: 'container', label: 'Container', sub: 'loading' },
+  { icon: 'ship', label: 'At sea', sub: 'to Bangkok' },
+  { icon: 'shield', label: 'Customs', sub: 'Thailand' },
+  { icon: 'home', label: 'Customer', sub: 'delivered' }
+];
+var SRC_TITLE = { mail: 'Email', bolt: 'Rule', truck: 'Carrier', warehouse: 'Forwarder' };
+var MONTHS = [[2026, 9], [2026, 10], [2026, 11], [2027, 0]];
+var MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+var SHORT_M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function dayNum(iso) { var p = iso.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]) / 86400000; }
+function isoOf(y, m, d) { return y + '-' + ('0' + (m + 1)).slice(-2) + '-' + ('0' + d).slice(-2); }
+function shortDate(iso) { var p = iso.split('-'); return SHORT_M[+p[1] - 1] + ' ' + (+p[2]); }
+
+/* Segment states for one line across the 8 stages */
+function lineSegs(l) {
+  var counts = [l.q, l.s, l.dv, l.r, 0, 0, 0, 0];
+  return STAGES.map(function (st, i) {
+    var state;
+    if (l.x) state = i === 0 ? 'warn' : 'x';
+    else if (l.warn === i) state = 'warn';
+    else state = counts[i] >= l.q ? 'done' : counts[i] > 0 ? 'part' : 'todo';
+    return state;
+  });
+}
+function mergeSegs(lines) {
+  var out = [];
+  for (var i = 0; i < 8; i++) {
+    var anyWarn = false, all = true, any = false, live = 0;
+    lines.forEach(function (l) {
+      var st = lineSegs(l)[i];
+      if (st === 'x') return;
+      live++;
+      if (st === 'warn') anyWarn = true;
+      if (st !== 'done') all = false;
+      if (st === 'done' || st === 'part') any = true;
+    });
+    out.push(anyWarn ? 'warn' : (live && all) ? 'done' : any ? 'part' : 'todo');
+  }
+  return out;
+}
+
+class Component extends DCLogic {
+  componentDidUpdate(prevProps, prevState) {
+    var now = (this.state || {}).trk, before = (prevState || {}).trk;
+    if (now && now !== before) {
+      var el = document.getElementById('trk-' + now);
+      if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+  renderVals() {
+    var self = this;
+    var s = this.state || {};
+    var theme = s.theme || 'dark';
+    var screen = s.screen || 'attention';
+    var sev = s.sev || 'all';
+    var view = s.view || 'active';
+    var q = s.q || '';
+    var alertState = s.alertState || {};
+    var expanded = s.expanded || {};
+    var reviewDone = s.reviewDone || {};
+    var calView = s.calView || 'month';
+    var mi = s.month == null ? 0 : s.month;
+    var cfg = s.cfg || { eta: '7', quiet: '14', grace: '5', soon: '7', digest: '08:00' };
+
+    function set(patch) { return function () { self.setState(patch); }; }
+    function openOrder(id) { return function () { self.setState({ screen: 'detail', orderId: id }); }; }
+    function byId(id) { for (var i = 0; i < ORDERS.length; i++) { if (ORDERS[i].id === id) return ORDERS[i]; } return ORDERS[0]; }
+    function patchMap(key, id, val) { return function () { var m = Object.assign({}, (self.state || {})[key]); m[id] = val; var p = {}; p[key] = m; self.setState(p); }; }
+
+    function summary(o) {
+      var units = 0, shipped = 0, rec = 0, worst = 'ok', firstProblem = null;
+      o.lines.forEach(function (l) {
+        if (!l.x) { units += l.q; shipped += l.s; rec += l.r; }
+        var t = l.ft === 'high' ? 'high' : l.ft === 'medium' ? 'medium' : (l.r < l.q && !l.x ? 'transit' : 'ok');
+        if (t === 'high') worst = 'high';
+        else if (t === 'medium' && worst !== 'high') worst = 'medium';
+        else if (t === 'transit' && worst === 'ok') worst = 'transit';
+        if (!firstProblem && l.warn != null) firstProblem = l;
+        if (!firstProblem && l.x) firstProblem = l;
+      });
+      var meta = { high: ['Problem', 'alert'], medium: ['Check', 'clock'], transit: ['Moving', 'truck'], ok: ['Complete', 'check'] }[worst];
+      var next = '—';
+      for (var i = 0; i < o.lines.length; i++) { var l = o.lines[i]; if (l.r < l.q && !l.x) { next = l.eta; break; } }
+      var caption, captionCls;
+      if (firstProblem) {
+        var at = firstProblem.x ? 0 : firstProblem.warn;
+        caption = '⚠ Problem at ' + STAGES[at].label + ': ' + firstProblem.n + ', ' + firstProblem.flag.toLowerCase();
+        captionCls = 'k-high';
+      } else { caption = 'On track'; captionCls = 'muted'; }
+      return { units: units, shipped: shipped, rec: rec, worst: worst, statusText: meta[0], chipIcon: meta[1], chipCls: 'chip c-' + worst, next: next, caption: caption, captionCls: captionCls };
+    }
+    function segObjs(states) { return states.map(function (st) { return { cls: 'seg seg-' + st }; }); }
+
+    var openAlerts = ALERTS.filter(function (a) { return (alertState[a.id] || 'open') !== 'resolved' && a.sev !== 'info'; }).length;
+    var reviewOpen = REVIEW.filter(function (r) { return !reviewDone[r.id]; }).length;
+    if (screen === 'shipments') screen = 'attention';
+    var activeNav = screen === 'detail' ? 'orders' : screen;
+    var nav = [
+      ['attention', 'Today', 'home', 0], ['alerts', 'Alerts', 'bell', openAlerts], ['calendar', 'Calendar', 'calendar', 0], ['orders', 'Orders', 'list', 0],
+      ['review', 'Review', 'inbox', reviewOpen], ['projects', 'Projects', 'folder', 0], ['sources', 'Sources', 'plug', 0], ['settings', 'Settings', 'gear', 0]
+    ].map(function (d) {
+      return { label: d[1], icon: d[2], count: d[3], hasCount: d[3] > 0, cls: 'rail-btn' + (activeNav === d[0] ? ' rail-on' : ''), go: set({ screen: d[0] }) };
+    });
+
+    /* Calendar events */
+    var events = [];
+    ORDERS.forEach(function (o) {
+      o.lines.forEach(function (l) {
+        if (l.x) return;
+        if (l.r > 0 && l.recD) events.push({ d: l.recD, g: l.g, label: l.n + ' ×' + l.r, tone: 'ok', title: l.n + ': ' + l.r + ' at forwarder (' + o.vendor + ')', order: o.id });
+        if (l.q - l.r > 0 && l.etaD) events.push({ d: l.etaD, g: l.g, label: l.n + ' ×' + (l.q - l.r), tone: l.ct || 'transit', title: l.n + ': expected (' + o.vendor + ')', order: o.id });
+      });
+    });
+    events.push({ d: CUTOFF, g: 'container', label: 'TH-C01 cutoff', tone: 'gold', title: 'Container TH-C01: last day to arrive at forwarder', order: null });
+    events.push({ d: SAILS, g: 'ship', label: 'TH-C01 sails', tone: 'gold', title: 'Container TH-C01 departs Portland', order: null });
+
+    var todayN = dayNum(TODAY);
+    var soon = events.filter(function (e) { var n = dayNum(e.d); return e.order && e.tone !== 'ok' && n >= todayN && n <= todayN + 7; }).length;
+
+    var total = 0, rec = 0;
+    ORDERS.forEach(function (o) { o.lines.forEach(function (l) { if (!l.x) { total += l.q; rec += l.r; } }); });
+    var kpis = [
+      { icon: 'alert', cls: 'ic k-high', value: openAlerts, label: 'Need attention', sub: 'problems not yet done' },
+      { icon: 'truck', cls: 'ic k-transit', value: soon, label: 'Arriving this week', sub: 'deliveries to Portland' },
+      { icon: 'container', cls: 'ic k-gold', value: (dayNum(CUTOFF) - todayN) + ' days', label: 'Container cutoff', sub: 'TH-C01 · Nov 14' },
+      { icon: 'warehouse', cls: 'ic k-ok', value: rec + '/' + total, label: 'At forwarder', sub: 'pieces received' }
+    ];
+
+    /* Pipeline: where every piece is now */
+    var pipeCounts = [0, 0, 0, 0, 0, 0, 0, 0];
+    var pipeProblems = [{}, {}, {}, {}, {}, {}, {}, {}];
+    ORDERS.forEach(function (o) {
+      o.lines.forEach(function (l) {
+        if (!l.x) { pipeCounts[0] += l.q - l.s; pipeCounts[1] += l.s - l.dv; pipeCounts[2] += l.dv - l.r; pipeCounts[3] += l.r; }
+        if (l.ps != null) { var key = l.x ? 'Cancelled' : l.flag.replace(/^\d+ /, '').replace(/^./, function (c) { return c.toUpperCase(); }); pipeProblems[l.ps][key] = (pipeProblems[l.ps][key] || 0) + l.pc; }
+      });
+    });
+    var pipe = STAGES.map(function (st, i) {
+      var probs = Object.keys(pipeProblems[i]).map(function (k) { return { label: k, n: pipeProblems[i][k] }; });
+      var state = probs.length ? 'warn' : pipeCounts[i] > 0 ? 'here' : 'todo';
+      return { icon: st.icon, label: st.label, sub: st.sub, count: pipeCounts[i], problems: probs, segCls: 'seg seg-' + state, icCls: 'ic ' + (probs.length ? 'k-high' : pipeCounts[i] > 0 ? 'k-gold' : 'k-muted') };
+    });
+
+    var sevPills = [['all', 'All', '', ''], ['high', 'High', 'alert', 'k-high'], ['medium', 'Medium', 'clock', 'k-medium'], ['info', 'Info', 'pluscircle', 'k-info']].map(function (d) {
+      var n = ALERTS.filter(function (a) { return d[0] === 'all' || a.sev === d[0]; }).length;
+      var on = sev === d[0];
+      return { label: d[1], n: n, icon: d[2], hasIcon: !!d[2], icCls: 'ic ' + (on ? '' : d[3]), cls: 'pill' + (on ? ' pill-on' : ''), pick: set({ sev: d[0] }) };
+    });
+    var viewPills = [['active', 'Open'], ['resolved', 'Done']].map(function (d) { return { label: d[1], cls: 'pill' + (view === d[0] ? ' pill-on' : ''), pick: set({ view: d[0] }) }; });
+
+    var alerts = ALERTS.filter(function (a) {
+      var st = alertState[a.id] || 'open';
+      if (sev !== 'all' && a.sev !== sev) return false;
+      return view === 'resolved' ? st === 'resolved' : st !== 'resolved';
+    }).map(function (a) {
+      var st = alertState[a.id] || 'open';
+      var ex = !!expanded[a.id];
+      return Object.assign({}, a, {
+        vendor: byId(a.order).vendor,
+        chipCls: 'chip c-' + a.sev,
+        hasTag: !!a.tag, tagCls: 'chip c-' + (a.sev === 'info' ? 'muted' : a.sev),
+        hasImpact: !!a.impact, hasAction: !!a.action,
+        isAck: st === 'ack', isResolved: st === 'resolved',
+        canAck: st === 'open', canResolve: st !== 'resolved', canReopen: st === 'resolved',
+        ack: patchMap('alertState', a.id, 'ack'), resolve: patchMap('alertState', a.id, 'resolved'), reopen: patchMap('alertState', a.id, 'open'),
+        open: openOrder(a.order),
+        expanded: ex, expandedStr: ex ? 'true' : 'false', toggle: patchMap('expanded', a.id, !ex),
+        toggleIcon: ex ? 'up' : 'down', toggleLabel: ex ? 'Hide' : 'Details'
+      });
+    });
+
+    /* Calendar: month grid */
+    var ym = MONTHS[mi];
+    var first = new Date(Date.UTC(ym[0], ym[1], 1));
+    var lead = (first.getUTCDay() + 6) % 7;
+    var dim = new Date(Date.UTC(ym[0], ym[1] + 1, 0)).getUTCDate();
+    var cells = [];
+    for (var b = 0; b < lead; b++) cells.push({ day: '', cls: 'cal-cell cal-blank', events: [], hasTag: false, tag: '' });
+    for (var d = 1; d <= dim; d++) {
+      var iso = isoOf(ym[0], ym[1], d);
+      var evs = events.filter(function (e) { return e.d === iso; }).map(function (e) {
+        var cls = 'ev ' + (e.tone === 'gold' ? 'c-gold' : 'c-' + e.tone);
+        return Object.assign({}, e, { cls: cls, open: e.order ? openOrder(e.order) : set({ screen: 'shipments' }) });
+      });
+      var isToday = iso === TODAY, isCut = iso === CUTOFF;
+      cells.push({ day: d, events: evs, cls: 'cal-cell' + (isToday ? ' cal-today' : isCut ? ' cal-cut' : ''), hasTag: isToday || isCut, tag: isToday ? 'TODAY' : 'CUTOFF' });
+    }
+    while (cells.length % 7) cells.push({ day: '', cls: 'cal-cell cal-blank', events: [], hasTag: false, tag: '' });
+
+    var undated = [];
+    ORDERS.forEach(function (o) { o.lines.forEach(function (l) { if (!l.x && !l.etaD && l.r < l.q) undated.push({ g: l.g, n: l.n, flag: l.flag || 'No date', open: openOrder(o.id) }); }); });
+
+    var cal = {
+      isMonth: calView === 'month', isTimeline: calView === 'timeline',
+      monthPill: 'pill' + (calView === 'month' ? ' pill-on' : ''), tlPill: 'pill' + (calView === 'timeline' ? ' pill-on' : ''),
+      showMonth: set({ calView: 'month' }), showTimeline: set({ calView: 'timeline' }),
+      title: MONTH_NAMES[ym[1]] + ' ' + ym[0],
+      prevName: mi > 0 ? SHORT_M[MONTHS[mi - 1][1]] : SHORT_M[(ym[1] + 11) % 12],
+      nextName: mi < MONTHS.length - 1 ? SHORT_M[MONTHS[mi + 1][1]] : SHORT_M[(ym[1] + 1) % 12],
+      noPrev: mi === 0, noNext: mi === MONTHS.length - 1,
+      prev: set({ month: Math.max(0, mi - 1) }), next: set({ month: Math.min(MONTHS.length - 1, mi + 1) }),
+      dows: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], cells: cells, undated: undated
+    };
+
+    /* Calendar: timeline */
+    var r0 = dayNum('2026-09-15'), r1 = dayNum('2027-01-31'), span = r1 - r0;
+    function pct(n) { return (Math.max(0, Math.min(span, n - r0)) / span * 100).toFixed(2) + '%'; }
+    var todayLeft = pct(todayN), cutLeft = pct(dayNum(CUTOFF));
+    var rows = [];
+    ORDERS.forEach(function (o) {
+      o.lines.forEach(function (l) {
+        if (l.x) return;
+        var done = l.r >= l.q;
+        var endIso = done ? l.recD : l.etaD;
+        var start = dayNum(o.dateD);
+        var tone = done ? 'ok' : (l.ct || 'medium');
+        var row = { g: l.g, n: l.n, vendor: o.vendor, open: openOrder(o.id), todayLeft: todayLeft, cutLeft: cutLeft, left: pct(start) };
+        if (endIso) {
+          var end = dayNum(endIso);
+          row.hasBar = true; row.noBar = false;
+          row.width = Math.max(1, (Math.min(end, r1) - start) / span * 100).toFixed(2) + '%';
+          row.barCls = 'tl-bar tb-' + tone;
+          row.endText = (done ? 'arrived ' : 'ETA ') + shortDate(endIso);
+          row.title = 'Ordered ' + shortDate(o.dateD) + ' → ' + row.endText;
+        } else { row.hasBar = false; row.noBar = true; row.endText = 'no date'; row.left = todayLeft; }
+        rows.push(row);
+      });
+    });
+    rows.sort(function (a, b) { return a.n < b.n ? -1 : 1; });
+    var tl = {
+      todayLeft: todayLeft, cutLeft: cutLeft, rows: rows,
+      months: [['Oct', '2026-10-01'], ['Nov', '2026-11-01'], ['Dec', '2026-12-01'], ['Jan 2027', '2027-01-01']].map(function (m) { return { name: m[0], left: pct(dayNum(m[1])) }; })
+    };
+
+    /* Orders */
+    var ql = q.trim().toLowerCase();
+    var orderRows = ORDERS.filter(function (o) {
+      if (!ql) return true;
+      var hay = [o.id, o.vendor, o.vno, o.project].concat(o.lines.map(function (l) { return l.n; })).concat(o.pk.map(function (p) { return p.tr; })).join(' ').toLowerCase();
+      return hay.indexOf(ql) !== -1;
+    }).map(function (o) {
+      var sm = summary(o);
+      return Object.assign({}, o, sm, {
+        thumbs: o.lines.map(function (l) { return { g: l.g, q: l.q, n: l.n, cls: 'thumb' + (l.x ? ' thumb-x' : '') }; }),
+        segs: segObjs(mergeSegs(o.lines)),
+        shipText: sm.shipped + '/' + sm.units, recText: sm.rec + '/' + sm.units, open: openOrder(o.id)
+      });
+    });
+
+    /* Shipment cards */
+    function pkgCard(o, p, i) {
+      var m = PK[p.st];
+      return makeCard({
+        id: o.id + '-P0' + (i + 1), chip: m.label, chipCls: 'sc-chip c-' + m.t,
+        place: 'To Portland forwarder', eta: m.eta + p.d,
+        g: p.g, item: p.ct, vendor: o.vendor + ' · ' + p.c, vehicle: p.c === 'LTL freight' ? 'vtruck' : 'vvan',
+        markIcon: m.mark, hasNote: !!m.note, note: m.note || '', noteCls: 'sc-note c-' + m.t,
+        open: openOrder(o.id), openLabel: 'Open order', group: m.group
+      }, PKG_STEPS, m.idx, m.tone);
+    }
+
+    /* Order detail */
+    var od = byId(s.orderId || 'ARC-00101');
+    var order = Object.assign({}, od, {
+      lines: od.lines.map(function (l) {
+        var states = lineSegs(l);
+        var segs = states.map(function (st, i) {
+          return { cls: 'seg seg-' + st, label: STAGES[i].label, labCls: st === 'warn' ? 'lab-warn' : st === 'done' ? 'lab-done' : 'lab' };
+        });
+        var aria = STAGES.map(function (stg, i) { return stg.label + ': ' + states[i]; }).join(', ');
+        var at = l.x ? 0 : l.warn;
+        var flagText = l.flag ? (at != null ? l.flag + ' (at ' + STAGES[at].label + ')' : l.flag) : '';
+        return Object.assign({}, l, { segs: segs, aria: aria, hasFlag: !!l.flag, flagText: flagText, flagCls: 'chip c-' + (l.ft || 'muted'), thumbCls: 'thumb' + (l.x ? ' thumb-x' : '') });
+      }),
+      cards: od.pk.map(function (p, i) { return Object.assign(pkgCard(od, p, i), { openLabel: 'All shipments', open: set({ screen: 'shipments' }) }); }),
+      tl: od.tl.map(function (e) { return Object.assign({}, e, { icon: e.src, srcTitle: SRC_TITLE[e.src] }); }),
+      noPk: od.pk.length === 0
+    });
+
+    /* Tracking page: list + map + detail */
+    var trkQ = s.trkQ || '', trkF = s.trkF || 'all', trkTab = s.trkTab || 'overview';
+    function daysTo(iso) { if (!iso) return ''; var n = dayNum(iso) - todayN; return n > 1 ? n + ' days' : n === 1 ? '1 day' : n === 0 ? 'today' : ''; }
+    var ships = [];
+    CONTAINERS.forEach(function (c) {
+      ships.push({
+        id: c.id, kind: 'container', status: c.status, t: c.t, tone: c.tone, group: 'moving', from: 'PDX', to: 'BKK', p: c.p, vicon: 'ship', vehicle: 'vship',
+        what: c.what, carrier: c.carrier, service: c.service, eta: c.eta, etaD: c.etaD, etaLabel: 'ETA', map: c.map, mapTh: c.mapTh || '',
+        thText: c.p > 0 ? 'Arriving Laem Chabang ' + c.eta + ' · then customs' : 'Still loading in Portland · sails Nov 21',
+        legIdx: 1, legP: c.p, legText: c.p > 0 ? 'Portland → Bangkok (Laem Chabang)' : 'Loading at Portland · sails Nov 21',
+        fromWho: 'Portland forwarder', project: c.project, quote: c.quote, items: c.items, note: c.note || '', events: c.events, order: null, stopsData: c.stops,
+        docs: [{ icon: 'receipt', name: 'Packing list', from: 'Forwarder email' }, { icon: 'receipt', name: 'Bill of lading', from: c.p > 0 ? 'Forwarder email, Oct 9' : 'Comes when the container sails' }]
+      });
+    });
+    ORDERS.forEach(function (o) {
+      o.pk.forEach(function (p, i) {
+        var m = PK[p.st];
+        var freight = p.c === 'LTL freight', glove = p.c === 'White-glove';
+        ships.push({
+          id: o.id + '-P0' + (i + 1), kind: 'package', st: p.st, status: m.label, t: m.t, tone: m.tone, group: m.group, from: ORIGIN[o.vendor] || 'MEM', to: 'PDX',
+          p: p.t == null ? (m.group === 'arrived' ? 1 : 0) : p.t, vicon: 'truck', vehicle: freight ? 'vtruck' : 'vvan',
+          what: p.ct + ' · ' + o.vendor, carrier: freight ? 'Freight carrier' : glove ? 'Vendor home delivery' : p.c,
+          service: freight ? 'LTL freight · ' + p.tr : glove ? 'White-glove · no tracking number' : 'Parcel · ' + p.tr,
+          eta: p.d, etaD: p.etaD, etaLabel: m.eta.replace(':', '').trim(), map: p.map || '',
+          legIdx: 0, legP: m.group === 'arrived' ? 1 : (p.t || 0),
+          legText: m.group === 'arrived' ? 'At Portland forwarder · waiting for TH-C01' : CITY[ORIGIN[o.vendor] || 'MEM'].split(',')[0] + ' → Portland forwarder',
+          fromWho: o.vendor, project: o.project, quote: o.quote, items: [{ g: p.g, n: p.ct }], note: m.note || '', order: o.id,
+          orderDate: o.date, vno: o.vno, tracking: p.tr, shipDate: (o.tl.filter(function (e) { return /shipped/i.test(e.x); })[0] || {}).d || '',
+          events: o.tl.map(function (e) { return { d: e.d, x: e.x, icon: e.src, src: SRC_TITLE[e.src] }; }),
+          docs: [{ icon: 'mail', name: 'Shipping email', from: o.vendor }, { icon: 'receipt', name: 'Order confirmation', from: o.vendor + ' · ' + o.date }]
+        });
+      });
+    });
+    ships.forEach(function (x) { x.g = x.items[0].g; x.fromCity = CITY[x.from]; x.toCity = CITY[x.to]; });
+    /* The map's zoom sets the level of detail:
+       USA view   = packages only, 4 US steps (vendor -> Portland forwarder)
+       world view = containers only, 3 legs (USA -> ocean -> Thailand) */
+    var mapView = s.mapView || 'us';
+    var inView = function (x) { return (mapView === 'us') === (x.kind === 'package'); };
+    var LEGS = [['truck', 'USA'], ['ship', 'Ocean'], ['home', 'Thailand']];
+    var TH_LEGS = [['ship', 'Arriving'], ['shield', 'Customs'], ['truck', 'Delivery'], ['home', 'Installed']];
+    var US_LEGS = [['receipt', 'To ship'], ['truck', 'In transit'], ['box', 'Delivered'], ['warehouse', 'At forwarder']];
+    /* [step, share of that step done]; null = use the tracked share of the trip */
+    var US_POS = { label: [1, 0.04], appt: [1, 0.04], transit: [1, null], scheduled: [1, null], delivered: [2, 0.5], received: [3, 1] };
+    function legBar(defs, idx, p, tone) {
+      return defs.map(function (L, i) {
+        var now = i === idx;
+        return {
+          icon: L[0], label: L[1], w: (i < idx ? 100 : now ? Math.round(p * 100) : 0) + '%', hasDot: now,
+          labCls: 'leg-lab' + (now ? ' leg-now' : i < idx ? ' leg-done' : ''),
+          fillCls: 'leg-fill lf-' + (now ? tone : 'ok'), dotCls: 'leg-dot ld-' + tone
+        };
+      });
+    }
+    function barFor(x) {
+      var tone = x.group === 'arrived' ? 'ok' : x.tone;
+      if (mapView === 'us' && x.kind === 'package') {
+        var pos = US_POS[x.st];
+        return { cls: 'legs legs-4', legs: legBar(US_LEGS, pos[0], pos[1] == null ? x.p : pos[1], tone), aria: 'Step ' + (pos[0] + 1) + ' of 4, ' + US_LEGS[pos[0]][1] };
+      }
+      if (mapView === 'th' && x.kind === 'container') {
+        return { cls: 'legs legs-4', legs: legBar(TH_LEGS, 0, x.legP, tone), aria: 'Thailand step 1 of 4, arriving, ' + Math.round(x.legP * 100) + '% of the sea trip done' };
+      }
+      return { cls: 'legs', legs: legBar(LEGS, x.legIdx, x.legP, tone), aria: 'Leg ' + (x.legIdx + 1) + ' of 3, ' + LEGS[x.legIdx][1] + ', ' + Math.round(x.legP * 100) + '% done' };
+    }
+    var collapsed = s.collapsed || {};
+    function toggleGroup(key) { return function () { var m = Object.assign({}, (self.state || {}).collapsed); m[key] = !m[key]; self.setState({ collapsed: m }); }; }
+    /* One list header: chevron, icon, title, optional subtitle, problem count, stat. Click collapses it. */
+    function mkGroup(o) {
+      var open = !collapsed[o.key];
+      var probN = o.probN || 0;
+      return Object.assign({ icon: 'folder', icCls: 'ic k-gold', sub: '', probN: probN, hasProb: probN > 0, hasSub: !!o.sub,
+        n: o.items.length, empty: o.items.length === 0, emptyText: 'Nothing here', stat: o.items.length + (o.items.length === 1 ? ' item' : ' items'),
+        open: open, openStr: open ? 'true' : 'false', chev: open ? 'down' : 'right', toggle: toggleGroup(o.key) }, o);
+    }
+    function groupsOf(list) {
+      if (mapView === 'th') {
+        return [['On the way to Thailand', 'ship', 'k-transit', 'Nothing on the way'], ['At port · customs', 'shield', 'k-medium', 'Nothing at the port yet'], ['Delivering to customers', 'truck', 'k-ok', 'No deliveries yet']].map(function (g, i) {
+          return mkGroup({ key: g[0], title: g[0], icon: g[1], icCls: 'ic ' + g[2], items: i === 0 ? list : [], emptyText: g[3] });
+        });
+      }
+      if (mapView === 'us') {
+        /* One section per quote number; quotes with problems first */
+        var byQ = {}, qs = [];
+        list.forEach(function (t) { if (!byQ[t.quote]) { byQ[t.quote] = []; qs.push(t.quote); } byQ[t.quote].push(t); });
+        var gs = qs.map(function (q) {
+          var items = byQ[q];
+          var rec = items.filter(function (t) { return t.arrived; }).length;
+          return mkGroup({ key: q, title: q, sub: items[0].project, items: items, probN: items.filter(function (t) { return t.prob; }).length,
+            stat: rec + ' of ' + items.length + ' at forwarder' });
+        });
+        gs.sort(function (a, b) { return b.probN - a.probN; });
+        return gs.length ? gs : [mkGroup({ key: 'none', title: 'In the USA', items: [], emptyText: 'Nothing matches' })];
+      }
+      return [['Waiting in Portland', 'container', 'k-medium', 'No container loading'], ['On the ocean', 'ship', 'k-transit', 'No container at sea'], ['In Thailand', 'home', 'k-ok', 'Nothing in Thailand yet']].map(function (g, i) {
+        return mkGroup({ key: g[0], title: g[0], icon: g[1], icCls: 'ic ' + g[2], items: list.filter(function (t) { return t.grp === i; }), emptyText: g[3] });
+      });
+    }
+    var rank = { problem: 0, moving: 1, arrived: 2 };
+    ships.sort(function (a, b) { return rank[a.group] - rank[b.group]; });
+    var tq = trkQ.trim().toLowerCase();
+    var viewShips = ships.filter(inView);
+    var shown = viewShips.filter(function (x) {
+      if (trkF !== 'all' && x.group !== trkF) return false;
+      return !tq || [x.id, x.what, x.fromCity, x.toCity, x.status].join(' ').toLowerCase().indexOf(tq) !== -1;
+    });
+    /* s.trk === null means the user cleared the selection by clicking empty map */
+    var selId = s.trk === null ? null : (s.trk || (viewShips[0] && viewShips[0].id));
+    var sel = selId ? (ships.filter(function (x) { return x.id === selId; })[0] || null) : null;
+    function setMapView(nv) {
+      var first = ships.filter(function (x) { return (nv === 'us') === (x.kind === 'package'); })[0];
+      self.setState({ mapView: nv, trk: first ? first.id : null });
+    }
+    var usCount = ships.filter(function (x) { return x.kind === 'package'; }).length;
+    var trk = {
+      total: viewShips.length, unit: mapView === 'us' ? 'packages' : 'containers', q: trkQ, none: shown.length === 0,
+      showUsNote: mapView === 'world', usNote: usCount + ' packages still in the USA', zoomUs: function () { setMapView('us'); },
+      onSearch: function (e) { self.setState({ trkQ: e.target.value }); },
+      pills: [['all', 'All', 'list', 'k-gold'], ['problem', 'Problems', 'alert', 'k-high'], ['moving', 'Moving', 'truck', 'k-transit'], ['arrived', 'Arrived', 'warehouse', 'k-ok']].map(function (d) {
+        var on = trkF === d[0];
+        return { label: d[1], icon: d[2], n: viewShips.filter(function (x) { return d[0] === 'all' || x.group === d[0]; }).length, icCls: 'ic ' + (on ? '' : d[3]), cls: 'pill' + (on ? ' pill-on' : ''), pick: set({ trkF: d[0] }) };
+      }),
+      groups: groupsOf(shown.map(function (x) {
+        var dur = x.group === 'arrived' ? '' : daysTo(x.etaD);
+        var bar = barFor(x);
+        return {
+          id: x.id, status: x.status, statCls: 'stat c-' + x.t, from: x.from, to: x.to, fromCity: x.fromCity, toCity: x.toCity, g: x.g, what: x.what,
+          eta: x.eta, etaLabel: x.etaLabel, vicon: x.vicon, vehCls: 'ic ' + (x.group === 'arrived' ? 'k-ok' : x.tone === 'hi' ? 'k-high' : x.tone === 'me' ? 'k-medium' : 'k-gold'),
+          doneFlex: (x.p * 10).toFixed(2) + ' 1 0px', restFlex: ((1 - x.p) * 10).toFixed(2) + ' 1 0px', dur: dur, hasDur: !!dur,
+          cls: 'trk-item' + (sel && x.id === sel.id ? ' trk-on' : ''), pick: set({ trk: x.id }),
+          domId: 'trk-' + x.id, pressed: sel && x.id === sel.id ? 'true' : 'false',
+          quote: x.quote, project: x.project, arrived: x.group === 'arrived', prob: x.group === 'problem',
+          legs: bar.legs, legAria: bar.aria, legsCls: bar.cls, legText: mapView === 'th' && x.thText ? x.thText : x.legText,
+          grp: x.kind === 'container' ? (x.legP === 0 && x.legIdx === 1 ? 0 : x.legIdx) : 0
+        };
+      })),
+      focus: sel ? ((mapView === 'th' ? sel.mapTh : sel.map) || '') : '',
+      onMapClear: function () { if ((self.state || {}).trk !== null) self.setState({ trk: null }); },
+      onMapSelect: function (vid) {
+        var f = ships.filter(function (x) { return x.map === vid || x.mapTh === vid; })[0];
+        if (!f) return;
+        /* a marker click opens its quote section if it was collapsed */
+        var m = Object.assign({}, (self.state || {}).collapsed); m[f.quote] = false;
+        self.setState({ trk: f.id, collapsed: m });
+      },
+      view: mapView, setView: setMapView,
+      tabs: [['overview', 'Overview'], ['timeline', 'Timeline'], ['docs', 'Documents']].map(function (t) { return { label: t[1], on: trkTab === t[0] ? 'true' : 'false', cls: 'tab' + (trkTab === t[0] ? ' tab-on' : ''), pick: set({ trkTab: t[0] }) }; })
+    };
+    /* Checkpoints for the Route section: every stop with its date and state */
+    function stopsFor(x) {
+      if (x.kind === 'container') return x.stopsData.map(function (r) { return { name: r[0], sub: r[1], date: r[2], cls: 'stop sp-' + r[3] }; });
+      var st = x.st, rec = x.group === 'arrived', dlv = st === 'delivered', moving = st === 'transit' || st === 'scheduled';
+      var dur = daysTo(x.etaD);
+      var track = x.tracking && x.tracking !== 'no tracking' ? ' · ' + x.tracking : '';
+      return [
+        { name: 'Ordered', sub: x.fromWho + ' · ' + x.vno, date: x.orderDate, s: 'done' },
+        { name: 'Shipped', sub: st === 'label' ? 'Label created, no carrier scans yet' : st === 'appt' ? 'Freight carrier waiting for an appointment' : x.carrier + track, date: x.shipDate || '—', s: st === 'label' || st === 'appt' ? 'me' : 'done' },
+        { name: 'Delivered to Portland', sub: rec || dlv ? 'Forwarder warehouse, Portland OR' : moving ? 'Expected' + (dur ? ' in ' + dur : '') : 'Not on the way yet', date: rec || dlv || moving ? x.eta : '—', s: rec || dlv ? 'done' : moving ? 'now' : 'todo' },
+        { name: 'Confirmed by forwarder', sub: rec ? 'Received in good condition' : dlv ? 'No confirmation after 7 days' : 'Waits for the forwarder’s email', date: rec ? x.eta : dlv ? 'Overdue' : '—', s: rec ? 'done' : dlv ? 'warn' : 'todo' }
+      ].map(function (r) { return { name: r.name, sub: r.sub, date: r.date, cls: 'stop sp-' + r.s }; });
+    }
+    /* Overview route, newest first like a parcel tracker: what has happened (latest on top), then the steps still to come */
+    function histFields(list) {
+      var past = [], upcoming = [];
+      list.forEach(function (r) { (r.cls.indexOf('sp-todo') === -1 ? past : upcoming).push(r); });
+      past.reverse();
+      return { hist: past, upcoming: upcoming, hasUpcoming: upcoming.length > 0 };
+    }
+    var hasSel = !!sel;
+    if (!sel) sel = viewShips[0] || ships[0];
+    var selBar = barFor(sel);
+    var nSeg = 12, kSeg = Math.round(sel.p * nSeg);
+    var selDur = daysTo(sel.etaD);
+    var dt = Object.assign({}, sel, {
+      legs: selBar.legs, legAria: selBar.aria, legsCls: selBar.cls + ' legs-big',
+      legText: mapView === 'th' && sel.thText ? sel.thText : sel.legText,
+      stops: stopsFor(sel),
+      statCls: 'stat c-' + sel.t, hasOrder: !!sel.order, open: sel.order ? openOrder(sel.order) : function () {},
+      tabOverview: trkTab === 'overview', tabTimeline: trkTab === 'timeline', tabDocs: trkTab === 'docs',
+      segs: Array.apply(null, Array(nSeg)).map(function (_, i) { return { cls: 'pseg ' + (i < kSeg ? 'pseg-done' : i === kSeg && sel.p < 1 ? 'pseg-now' : 'pseg-todo') }; }),
+      aria: 'Route progress ' + Math.round(sel.p * 100) + '%',
+      progressLabel: sel.group === 'arrived' ? 'Arrived:' : sel.p >= 1 ? 'Delivered:' : sel.p > 0 ? 'On the way:' : 'Not moving yet',
+      progressValue: sel.group === 'arrived' || sel.p >= 1 ? sel.eta : sel.p > 0 ? (selDur || sel.eta) : '',
+      estTag: sel.group === 'arrived' ? 'Arrived' : sel.tone === 'hi' ? 'Problem' : sel.tone === 'me' ? 'Check' : 'On time',
+      estCls: sel.group === 'arrived' || sel.tone === 'ok' ? 'k-ok' : sel.tone === 'hi' ? 'k-high' : 'k-medium',
+      estDate: sel.eta, hasNote: !!sel.note, noteCls: sel.tone === 'hi' ? 'c-high' : 'c-medium'
+    });
+
+    var review = REVIEW.map(function (r) {
+      var done = !!reviewDone[r.id];
+      return Object.assign({}, r, { done: done, open: !done, handle: patchMap('reviewDone', r.id, true) });
+    });
+
+    var projects = PROJECTS.map(function (p) {
+      var t = 0, rc = 0, al = 0, thumbs = [], lines = [];
+      var orders = ORDERS.filter(function (o) { return o.project === p.name; }).map(function (o) {
+        var sm = summary(o); t += sm.units; rc += sm.rec;
+        o.lines.forEach(function (l) { lines.push(l); if (!l.x) thumbs.push({ g: l.g, n: l.n }); });
+        return { vendor: o.vendor, chipIcon: sm.chipIcon, dotCls: 'k-' + sm.worst, open: openOrder(o.id) };
+      });
+      ALERTS.forEach(function (a) { if ((alertState[a.id] || 'open') !== 'resolved' && a.sev !== 'info' && byId(a.order).project === p.name) al++; });
+      return Object.assign({}, p, { orders: orders, thumbs: thumbs, segs: segObjs(mergeSegs(lines)), total: t, rec: rc, alerts: al, hasAlerts: al > 0 });
+    });
+
+    var sources = SOURCES.map(function (x) { return Object.assign({}, x, { cls: 'chip c-' + x.t }); });
+
+    function setCfg(key) { return function (e) { var c = Object.assign({}, cfg); c[key] = e.target.value; self.setState({ cfg: c }); }; }
+    var settings = [
+      { id: 'cfg-eta', icon: 'clock', icCls: 'ic k-high', label: 'Date moved more than (days)', value: cfg.eta, change: setCfg('eta') },
+      { id: 'cfg-quiet', icon: 'pause', icCls: 'ic k-medium', label: 'No tracking update for (days)', value: cfg.quiet, change: setCfg('quiet') },
+      { id: 'cfg-grace', icon: 'warehouse', icCls: 'ic k-high', label: 'Delivered, not confirmed after (days)', value: cfg.grace, change: setCfg('grace') },
+      { id: 'cfg-soon', icon: 'truck', icCls: 'ic k-transit', label: 'Arriving soon (days)', value: cfg.soon, change: setCfg('soon') },
+      { id: 'cfg-digest', icon: 'mail', icCls: 'ic k-gold', label: 'Daily email at', value: cfg.digest, change: setCfg('digest') }
+    ];
+
+    return {
+      themeCls: theme === 'dark' ? 'theme-dark' : 'theme-light',
+      themeIcon: theme === 'dark' ? 'sun' : 'moon',
+      themeText: theme === 'dark' ? 'Light' : 'Dark',
+      themeLabel: theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode',
+      toggleTheme: set({ theme: theme === 'dark' ? 'light' : 'dark' }),
+      openFromMap: function (id) { if (id) self.setState({ screen: 'detail', orderId: id }); },
+      nav: nav,
+      isAttention: screen === 'attention', isCalendar: screen === 'calendar', isOrders: screen === 'orders', isDetail: screen === 'detail', isShipments: screen === 'shipments',
+      isReview: screen === 'review', isProjects: screen === 'projects', isSources: screen === 'sources', isSettings: screen === 'settings',
+      kpis: kpis, pipe: pipe, sevPills: sevPills, viewPills: viewPills, alerts: alerts, noAlerts: alerts.length === 0,
+      cal: cal, tl: tl,
+      q: q, onSearch: function (e) { self.setState({ q: e.target.value }); }, orderRows: orderRows, noOrders: orderRows.length === 0,
+      order: order, backToOrders: set({ screen: 'orders' }),
+      trk: trk, d: Object.assign(dt, histFields(dt.stops)), hasSel: hasSel, mapInset: hasSel ? 384 : 0, openAlerts: openAlerts,
+      goAlerts: set({ screen: 'alerts' }), isAlerts: screen === 'alerts',
+      pageTitle: { attention: 'Today', alerts: 'Alerts', calendar: 'Calendar', orders: 'Orders', detail: 'Order', review: 'Review', projects: 'Projects', sources: 'Sources', settings: 'Settings' }[screen] || 'Today',
+      onTopSearch: function (e) { self.setState({ q: e.target.value, screen: 'orders' }); },
+      review: review, projects: projects, sources: sources, settings: settings
+    };
+  }
+}
+</script>
+</body>
+</html>

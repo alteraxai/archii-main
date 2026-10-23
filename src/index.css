@@ -1,0 +1,4 @@
+/* Sarabun covers Thai and Latin, so the editor and the PDF use the same face. */
+@font-face { font-family: 'Sarabun'; font-weight: 400; src: url('/fonts/Sarabun-Regular.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Sarabun'; font-weight: 600; src: url('/fonts/Sarabun-SemiBold.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Sarabun'; font-weight: 700; src: url('/fonts/Sarabun-Bold.ttf') format('truetype'); font-display: swap; }

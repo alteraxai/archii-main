@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live map</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+.lm{background:var(--surface,#151517);color:var(--ink,#f4f4f5);border:1px solid var(--line,#2c2c30);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;font-family:"Montserrat",system-ui,sans-serif;font-size:14px;box-sizing:border-box}
+.lm-sub{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted,#9a9aa0)}
+.lm-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line,#2c2c30);background:var(--surface2,#1e1e21);color:var(--ink,#f4f4f5);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.lm-btn:hover{border-color:var(--route,#2ee6c5)}
+.lm-ic{display:inline-flex;flex:none}
+.lm-frame{position:relative;width:100%;border-radius:14px;overflow:hidden;background:var(--map-bg,#0e0f11)}
+.lm-compact{position:absolute;inset:0;border:0;border-radius:0;padding:0;background:transparent;gap:0}
+.lm-compact .lm-frame{position:absolute;inset:0;border-radius:0;container-type:size}
+/* Compact: the map fills the panel width and slides vertically so the focus point sits in the middle of the area left visible above the detail panel (--inset). */
+.lm-compact .lm-stage{position:absolute;left:0;width:100%;top:min(0px,max(calc(100cqh - var(--inset) - 100cqw / var(--ar)),calc((100cqh - var(--inset)) / 2 - var(--fy) * 100cqw / var(--ar))));transition:top .5s ease}
+.lm-over{position:absolute;z-index:4;display:flex;gap:8px;align-items:center}
+.lm-chipbar{display:flex;flex-wrap:wrap;gap:12px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--surface,#151517) 85%,transparent);border:1px solid var(--line,#2c2c30)}
+.lm-tip.lm-tip-l{transform:translate(-22px,calc(-100% - 28px))}
+.lm-tip.lm-tip-r{transform:translate(calc(-100% + 22px),calc(-100% - 28px))}
+.lm-tip.lm-tip-b{transform:translate(-22px,30px)}
+.lm-stage{position:relative;width:100%}
+.lm-svg{display:block;width:100%;height:auto}
+.lm-zoom-out{animation:lmZoomOut .9s cubic-bezier(.2,.7,.2,1)}
+.lm-zoom-in{animation:lmZoomIn .7s cubic-bezier(.2,.7,.2,1)}
+@keyframes lmZoomOut{from{transform:scale(3.2);transform-origin:78% 27%;opacity:.2}to{transform:scale(1);transform-origin:78% 27%;opacity:1}}
+@keyframes lmZoomIn{from{transform:scale(.45);opacity:0}to{transform:scale(1);opacity:1}}
+.lm-water{fill:var(--map-bg,#0e0f11)}
+.lm-land{fill:var(--land,#1d1e22);stroke:var(--coast,#2c2d32);stroke-width:1;vector-effect:non-scaling-stroke}
+.lm-lake{fill:var(--map-bg,#0e0f11);stroke:var(--coast,#2c2d32);stroke-width:.8;vector-effect:non-scaling-stroke}
+.lm-state{fill:none;stroke:var(--coast,#2c2d32);stroke-width:1;vector-effect:non-scaling-stroke}
+.lm-border{fill:none;stroke:var(--border,#3a3b41);stroke-width:1.4;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.lm-road{fill:none;stroke:var(--road,#34363c);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.lm-done{fill:none;stroke:var(--route,#2ee6c5);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.lm-rest{fill:none;stroke:var(--route-rest,#5d7a74);stroke-width:2.6;stroke-dasharray:7 7;stroke-linecap:round;vector-effect:non-scaling-stroke;animation:lmFlow 1.2s linear infinite}
+.lm-plan{fill:none;stroke:var(--route-rest,#5d7a74);stroke-width:1.6;stroke-dasharray:2 6;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.8}
+@keyframes lmFlow{to{stroke-dashoffset:-14}}
+.lm-pos{position:absolute;transform:translate(-50%,-50%)}
+.lm-city{position:absolute;transform:translate(-50%,-50%);font-size:11px;font-weight:500;color:var(--city,#7d7f86);white-space:nowrap;pointer-events:none;letter-spacing:.02em}
+.lm-shield{position:absolute;transform:translate(-50%,-50%);font-size:10px;font-weight:700;color:var(--muted,#9a9aa0);background:var(--map-bg,#0e0f11);border:1px solid var(--road,#34363c);border-radius:5px;padding:1px 5px;pointer-events:none}
+.lm-hub{position:absolute;transform:translate(-6px,-50%);display:flex;align-items:center;gap:8px;pointer-events:none}
+.lm-hub-left{flex-direction:row-reverse;transform:translate(calc(-100% + 6px),-50%);text-align:right}
+.lm-region{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--city,#8c8f96);opacity:.7;white-space:nowrap;pointer-events:none}
+.lm-dot{width:12px;height:12px;border-radius:50%;background:#ffffff;box-shadow:0 0 0 4px rgba(255,255,255,.16);flex:none}
+.lm-dot-sm{width:9px;height:9px;box-shadow:0 0 0 3px rgba(255,255,255,.14)}
+.lm-hublabel{font-size:12px;font-weight:600;color:var(--ink,#f4f4f5);white-space:nowrap;text-shadow:0 1px 4px var(--map-bg,#0e0f11),0 0 2px var(--map-bg,#0e0f11)}
+.lm-hubsub{display:block;font-size:11px;font-weight:500;color:var(--muted,#9a9aa0)}
+.lm-veh{position:absolute;transform:translate(-50%,-50%);width:36px;height:36px;border-radius:50%;border:2px solid var(--map-bg,#0e0f11);padding:8px;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:1}
+.lm-veh::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid currentColor;animation:lmPulse 1.8s ease-out infinite;pointer-events:none}
+@keyframes lmPulse{from{transform:scale(1);opacity:.8}to{transform:scale(2.2);opacity:0}}
+.v-ok{background:var(--route,#2ee6c5);color:var(--map-bg,#0e0f11)}
+.v-ok::after{border-color:var(--route,#2ee6c5)}
+.v-me{background:var(--me,#f6cf63);color:var(--map-bg,#0e0f11)}
+.v-me::after{border-color:var(--me,#f6cf63)}
+.v-hi{background:var(--hi,#ff9b87);color:var(--map-bg,#0e0f11)}
+.v-hi::after{border-color:var(--hi,#ff9b87)}
+.v-sel{outline:3px solid var(--ink,#f4f4f5);outline-offset:2px}
+.lm-tip{position:absolute;transform:translate(-50%,calc(-100% - 28px));background:var(--surface2,#1e1e21);border:1px solid var(--line,#2c2c30);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:2px;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:3}
+.lm-tipbtn{background:none;border:0;padding:4px 0 0;font:inherit;font-size:12px;font-weight:600;color:var(--route,#2ee6c5);cursor:pointer;text-align:left;min-height:28px}
+.lm-key{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted,#9a9aa0)}
+.lm-sw{width:12px;height:12px;border-radius:50%}
+.lm-wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+</style>
+</helmet>
+<section class="{{rootCls}}">
+  <sc-if value="{{full}}" hint-placeholder-val="{{ true }}">
+  <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <h2 style="margin: 0; font-size: 22px; font-weight: 600">Live map</h2>
+      <span class="lm-sub">{{subtitle}}</span>
+    </div>
+    <div style="display: flex; gap: 8px">
+      <sc-for list="{{viewBtns}}" as="b" hint-placeholder-count="2">
+        <button class="lm-btn" onClick="{{b.go}}"><span class="lm-ic" style="width: 18px; height: 18px"><dc-import name="Glyph" k="{{b.icon}}" hint-size="18px,18px"></dc-import></span>{{b.label}}</button>
+      </sc-for>
+    </div>
+  </div>
+  </sc-if>
+
+  <div class="lm-frame" style="--inset: {{inset}}">
+    <sc-if value="{{compact}}" hint-placeholder-val="{{ false }}">
+      <div class="lm-over" style="top: 12px; right: 12px">
+        <sc-for list="{{viewBtns}}" as="b" hint-placeholder-count="2">
+          <button class="lm-btn" style="min-height: 38px; background: color-mix(in srgb, var(--surface, #151517) 85%, transparent)" onClick="{{b.go}}">
+            <span class="lm-ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="{{b.icon}}" hint-size="16px,16px"></dc-import></span>{{b.label}}
+          </button>
+        </sc-for>
+      </div>
+      <div class="lm-over" style="top: 12px; left: 12px">
+        <div class="lm-chipbar">
+          <span class="lm-key"><span class="lm-sw" style="background: var(--route, #2ee6c5)"></span>Moving</span>
+          <span class="lm-key"><span class="lm-sw" style="background: var(--me, #f6cf63)"></span>Waiting</span>
+          <span class="lm-key"><span class="lm-sw" style="background: var(--hi, #ff9b87)"></span>Problem</span>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{isUS}}" hint-placeholder-val="{{ true }}">
+      <div class="lm-stage lm-zoom-in" style="--ar: 1.7762; --fy: {{fy}}" onClick="{{hideTip}}">
+        <svg class="lm-svg" viewBox="0 0 1000 563" aria-hidden="true">
+          <rect class="lm-water" x="0" y="0" width="1000" height="563"></rect>
+          <path class="lm-land" d="{{us.land}}"></path>
+          <path class="lm-lake" d="{{us.lakes}}"></path>
+          <path class="lm-state" d="{{us.states}}"></path>
+          <path class="lm-border" d="{{us.borders}}"></path>
+          <path class="lm-road" d="{{us.roads}}"></path>
+          <path class="lm-plan" d="{{us.plan}}"></path>
+          <sc-for list="{{us.routes}}" as="r" hint-placeholder-count="2">
+            <path class="lm-done" d="{{r.done}}"></path>
+            <path class="lm-rest" d="{{r.rest}}"></path>
+          </sc-for>
+        </svg>
+        <sc-if value="{{loading}}" hint-placeholder-val="{{ false }}"><div class="lm-wait lm-sub">Loading map…</div></sc-if>
+        <sc-for list="{{us.cities}}" as="c" hint-placeholder-count="0"><span class="lm-city" style="left: {{c.left}}; top: {{c.top}}">{{c.n}}</span></sc-for>
+        <sc-for list="{{us.shields}}" as="c" hint-placeholder-count="0"><span class="lm-shield" style="left: {{c.left}}; top: {{c.top}}">{{c.n}}</span></sc-for>
+        <sc-for list="{{us.hubs}}" as="h" hint-placeholder-count="0">
+          <div class="lm-hub" style="left: {{h.left}}; top: {{h.top}}">
+            <span class="{{h.dotCls}}"></span>
+            <span class="lm-hublabel">{{h.name}}<span class="lm-hubsub">{{h.sub}}</span></span>
+          </div>
+        </sc-for>
+        <sc-for list="{{us.veh}}" as="v" hint-placeholder-count="0">
+          <button class="{{v.cls}}" style="left: {{v.left}}; top: {{v.top}}" onClick="{{v.pick}}" aria-label="{{v.aria}}" title="{{v.aria}}"><dc-import name="Glyph" k="{{v.icon}}" hint-size="18px,18px"></dc-import></button>
+        </sc-for>
+        <sc-if value="{{tip.show}}" hint-placeholder-val="{{ false }}">
+          <div class="{{tip.cls}}" style="left: {{tip.left}}; top: {{tip.top}}" onClick="{{stop}}">
+            <span style="font-size: 13px; font-weight: 600">{{tip.status}} <span style="color: var(--muted, #9a9aa0)">•</span> {{tip.when}}</span>
+            <span style="font-size: 12px; color: var(--muted, #9a9aa0)">{{tip.item}}</span>
+            <sc-if value="{{tip.hasOrder}}" hint-placeholder-val="{{ true }}"><button class="lm-tipbtn" onClick="{{tip.open}}">Open order →</button></sc-if>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isWorld}}" hint-placeholder-val="{{ false }}">
+      <div class="lm-stage lm-zoom-out" style="--ar: 2.3923; --fy: {{fy}}" onClick="{{hideTip}}">
+        <svg class="lm-svg" viewBox="0 0 1000 418" aria-hidden="true">
+          <rect class="lm-water" x="0" y="0" width="1000" height="418"></rect>
+          <path class="lm-land" d="{{world.land}}"></path>
+          <path class="lm-lake" d="{{world.lakes}}"></path>
+          <path class="lm-state" d="{{world.borders}}"></path>
+          <path class="lm-plan" d="{{world.feeders}}"></path>
+          <path class="lm-done" d="{{world.done}}"></path>
+          <path class="lm-rest" d="{{world.rest}}"></path>
+        </svg>
+        <sc-if value="{{loading}}" hint-placeholder-val="{{ false }}"><div class="lm-wait lm-sub">Loading map…</div></sc-if>
+        <sc-for list="{{world.hubs}}" as="h" hint-placeholder-count="0">
+          <div class="lm-hub" style="left: {{h.left}}; top: {{h.top}}">
+            <span class="{{h.dotCls}}"></span>
+            <sc-if value="{{h.hasName}}" hint-placeholder-val="{{ true }}"><span class="lm-hublabel">{{h.name}}<span class="lm-hubsub">{{h.sub}}</span></span></sc-if>
+          </div>
+        </sc-for>
+        <sc-for list="{{world.veh}}" as="v" hint-placeholder-count="0">
+          <button class="{{v.cls}}" style="left: {{v.left}}; top: {{v.top}}" onClick="{{v.pick}}" aria-label="{{v.aria}}" title="{{v.aria}}"><dc-import name="Glyph" k="{{v.icon}}" hint-size="18px,18px"></dc-import></button>
+        </sc-for>
+        <sc-if value="{{tip.show}}" hint-placeholder-val="{{ false }}">
+          <div class="{{tip.cls}}" style="left: {{tip.left}}; top: {{tip.top}}">
+            <span style="font-size: 13px; font-weight: 600">{{tip.status}} <span style="color: var(--muted, #9a9aa0)">•</span> {{tip.when}}</span>
+            <span style="font-size: 12px; color: var(--muted, #9a9aa0)">{{tip.item}}</span>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isTH}}" hint-placeholder-val="{{ false }}">
+      <div class="lm-stage lm-zoom-in" style="--ar: 2; --fy: {{fy}}" onClick="{{hideTip}}">
+        <svg class="lm-svg" viewBox="0 0 1000 500" aria-hidden="true">
+          <rect class="lm-water" x="0" y="0" width="1000" height="500"></rect>
+          <path class="lm-land" d="{{th.land}}"></path>
+          <path class="lm-lake" d="{{th.lakes}}"></path>
+          <path class="lm-border" d="{{th.borders}}"></path>
+          <path class="lm-road" d="{{th.roads}}"></path>
+          <path class="lm-plan" d="{{th.huahin}}"></path>
+          <path class="lm-done" d="{{th.done}}"></path>
+          <path class="lm-rest" d="{{th.rest}}"></path>
+          <path class="lm-rest" d="{{th.delivery}}"></path>
+        </svg>
+        <sc-if value="{{loading}}" hint-placeholder-val="{{ false }}"><div class="lm-wait lm-sub">Loading map…</div></sc-if>
+        <sc-for list="{{th.regions}}" as="c" hint-placeholder-count="0"><span class="lm-region" style="left: {{c.left}}; top: {{c.top}}">{{c.n}}</span></sc-for>
+        <sc-for list="{{th.cities}}" as="c" hint-placeholder-count="0"><span class="lm-city" style="left: {{c.left}}; top: {{c.top}}">{{c.n}}</span></sc-for>
+        <sc-for list="{{th.shields}}" as="c" hint-placeholder-count="0"><span class="lm-shield" style="left: {{c.left}}; top: {{c.top}}">{{c.n}}</span></sc-for>
+        <sc-for list="{{th.hubs}}" as="h" hint-placeholder-count="0">
+          <div class="{{h.cls}}" style="left: {{h.left}}; top: {{h.top}}">
+            <span class="{{h.dotCls}}"></span>
+            <sc-if value="{{h.hasName}}" hint-placeholder-val="{{ true }}"><span class="lm-hublabel">{{h.name}}<span class="lm-hubsub">{{h.sub}}</span></span></sc-if>
+          </div>
+        </sc-for>
+        <sc-for list="{{th.veh}}" as="v" hint-placeholder-count="0">
+          <button class="{{v.cls}}" style="left: {{v.left}}; top: {{v.top}}" onClick="{{v.pick}}" aria-label="{{v.aria}}" title="{{v.aria}}"><dc-import name="Glyph" k="{{v.icon}}" hint-size="18px,18px"></dc-import></button>
+        </sc-for>
+        <sc-if value="{{tip.show}}" hint-placeholder-val="{{ false }}">
+          <div class="{{tip.cls}}" style="left: {{tip.left}}; top: {{tip.top}}" onClick="{{stop}}">
+            <span style="font-size: 13px; font-weight: 600">{{tip.status}} <span style="color: var(--muted, #9a9aa0)">•</span> {{tip.when}}</span>
+            <span style="font-size: 12px; color: var(--muted, #9a9aa0)">{{tip.item}}</span>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{full}}" hint-placeholder-val="{{ true }}">
+  <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center">
+    <span class="lm-key"><span class="lm-sw" style="background: var(--route, #2ee6c5)"></span>Moving</span>
+    <span class="lm-key"><span class="lm-sw" style="background: var(--me, #f6cf63)"></span>Waiting / check</span>
+    <span class="lm-key"><span class="lm-sw" style="background: var(--hi, #ff9b87)"></span>Problem</span>
+    <span class="lm-key"><span class="lm-sw" style="background: #ffffff"></span>Hub</span>
+    <span class="lm-key" style="margin-left: auto">Tap a marker for details · demo positions</span>
+  </div>
+  </sc-if>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"compact":{"editor":"boolean","default":false},"inset":{"editor":null},"view":{"editor":null},"onView":{"editor":null},"onClear":{"editor":null},"onOpen":{"editor":null},"onSelect":{"editor":null},"focus":{"editor":null},"$preview":{"width":1000,"height":720}}'>
+var MAP_URL = '/_blob/12cc303d53b037ebcc0687903e04489b';
+var VIEWS = [['us', 'USA', 'truck'], ['world', 'World', 'ship'], ['th', 'Thailand', 'home']];
+var SUBTITLES = { us: 'USA · vendors to Portland forwarder', world: 'World · Portland to Bangkok', th: 'Thailand · port, customs, delivery' };
+var TH_VEH = [
+  { id: 't1', at: 0.3, tone: 'ok', icon: 'ship', status: 'On the way', when: 'arrives Laem Chabang Nov 5', item: 'Container TH-C00 · Thonglor Condo (demo)' }
+];
+var WD = { W: 1000, H: 418, portland: [704.7, 94.6], memphis: [821.2, 131.7], naperville: [828, 108.1], baltimore: [869.3, 116.9], bangkok: [217.4, 210.5] };
+var PACIFIC = [[704.7, 94.6], [699.3, 92], [660.7, 87.5], [589.3, 89.3], [517.9, 98.2], [446.4, 114.3], [385.7, 132.2], [339.3, 153.6], [300, 176.8], [264.3, 210.8], [235.7, 226.9], [219.6, 216.1], [217.4, 210.5]];
+
+/* Demo vehicles. t = share of the route covered (0 = at vendor, 1 = at Portland). dx/dy nudge markers off labels. */
+var US_VEH = [
+  { id: 'v1', route: 'memphis', t: 0.55, tone: 'ok', icon: 'truck', status: 'In transit', when: 'ETA Oct 27', item: 'West Elm · Dining Chair ×4 (2 boxes)', order: 'ARC-00101' },
+  { id: 'v2', route: 'memphis', t: 0.22, tone: 'ok', icon: 'truck', status: 'Delivery booked', when: 'Oct 30', item: 'Pottery Barn · Sofa (white-glove)', order: 'ARC-00102' },
+  { id: 'v3', route: 'naperville', t: 0.7, tone: 'ok', icon: 'truck', status: 'In transit', when: 'ETA Oct 26', item: 'Crate & Barrel · Nightstand ×2', order: 'ARC-00104' },
+  { id: 'v4', route: 'naperville', t: 0, tone: 'me', icon: 'calendar', status: 'Waiting', when: 'book delivery', item: 'Crate & Barrel · Bed, King (2 boxes)', order: 'ARC-00104', dx: -30, dy: -22 },
+  { id: 'v5', route: 'memphis', t: 0, tone: 'me', icon: 'pause', status: 'No movement', when: 'since Oct 8', item: 'Williams-Sonoma · Cookware Set', order: 'ARC-00107', dx: -30, dy: -22 },
+  { id: 'v6', route: 'memphis', t: 1, tone: 'hi', icon: 'alert', status: 'Delivered, not confirmed', when: '7 days', item: 'Pottery Barn · Wool Rug', order: 'ARC-00102', dx: 4, dy: 34 }
+];
+var WORLD_VEH = [
+  { id: 'w1', at: 0.56, tone: 'ok', icon: 'ship', status: 'At sea', when: 'ETA Bangkok Nov 5', item: 'Container TH-C00 · earlier shipment (demo)' },
+  { id: 'w2', at: 0, tone: 'me', icon: 'container', status: 'Loading', when: 'cutoff Nov 14 · sails Nov 21', item: 'Container TH-C01 · 6 of 18 pieces in', dx: -4, dy: 34 }
+];
+
+function pc(W, H, p) { return [(p[0] / W * 100).toFixed(2) + '%', (p[1] / H * 100).toFixed(2) + '%']; }
+function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+function fmt(p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }
+function toPath(list) { return list.length > 1 ? 'M' + list.map(fmt).join('L') : ''; }
+/* Split a polyline at a share t of its length: travelled part, remaining part, and the point. */
+function splitLine(pts, t) {
+  var lens = [], total = 0;
+  for (var i = 1; i < pts.length; i++) { var seg = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); lens.push(seg); total += seg; }
+  var goal = total * Math.max(0, Math.min(1, t)), acc = 0, done = [pts[0]], at = pts[pts.length - 1], k = 1;
+  for (; k < pts.length; k++) {
+    if (acc + lens[k - 1] >= goal) { at = lerp(pts[k - 1], pts[k], lens[k - 1] ? (goal - acc) / lens[k - 1] : 0); break; }
+    acc += lens[k - 1]; done.push(pts[k]);
+  }
+  done.push(at);
+  return { done: t > 0 ? toPath(done) : '', rest: t < 1 ? toPath([at].concat(pts.slice(k))) : '', at: at };
+}
+function at(left, top, dx, dy) { return { left: dx ? 'calc(' + left + ' + ' + dx + 'px)' : left, top: dy ? 'calc(' + top + ' + ' + dy + 'px)' : top }; }
+
+class Component extends DCLogic {
+  componentDidMount() {
+    var self = this;
+    fetch(MAP_URL).then(function (r) { return r.json(); }).then(function (d) { self.setState({ map: d }); }).catch(function () { self.setState({ mapErr: true }); });
+  }
+  componentDidUpdate(prev) {
+    var f = this.props.focus;
+    if (f !== prev.focus && (this.state || {}).tipHidden) this.setState({ tipHidden: false });
+    if (f && f !== prev.focus && !this.props.view) {
+      var want = f.charAt(0) === 'w' ? 'world' : 'us';
+      if ((this.state || {}).view !== want) this.setState({ view: want });
+    }
+  }
+  renderVals() {
+    var self = this;
+    var s = this.state || {};
+    /* focus/onSelect given = the page controls which marker is selected */
+    var controlled = this.props.focus !== undefined && this.props.focus !== null;
+    var sel = controlled ? this.props.focus : (s.sel === undefined ? 'v1' : s.sel);
+    /* view given = the page controls the zoom (and changes its list to match) */
+    var view = this.props.view || s.view || (controlled && sel.charAt(0) === 'w' ? 'world' : 'us');
+    var map = s.map;
+    var onOpen = this.props.onOpen;
+    function pick(id) {
+      return function (e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        if (self.props.onSelect) self.props.onSelect(id);
+        self.setState(controlled ? { tipHidden: false } : { sel: id, tipHidden: false });
+      };
+    }
+    var fyOf = {};
+    function vehObj(v, xy, W, H) {
+      var p = pc(W, H, xy), q = at(p[0], p[1], v.dx, v.dy);
+      var xr = xy[0] / W, yr = xy[1] / H;
+      fyOf[v.id] = yr;
+      var tipCls = 'lm-tip' + (yr < 0.28 ? (xr < 0.2 ? ' lm-tip-b' : ' lm-tip-b') : xr < 0.2 ? ' lm-tip-l' : xr > 0.8 ? ' lm-tip-r' : '');
+      return { id: v.id, left: q.left, top: q.top, icon: v.icon, tipCls: tipCls, cls: 'lm-veh v-' + v.tone + (sel === v.id ? ' v-sel' : ''), pick: pick(v.id), aria: v.status + ', ' + v.item, v: v };
+    }
+
+    var us = { land: '', lakes: '', states: '', borders: '', roads: '', plan: '', routes: [], cities: [], shields: [], hubs: [], veh: [] };
+    var world = { land: '', lakes: '', borders: '', feeders: '', done: '', rest: '', hubs: [], veh: [] };
+
+    if (map) {
+      var M = map.us, W = M.W, H = M.H;
+      us.land = M.land; us.lakes = M.lakes; us.states = M.states; us.borders = M.borders; us.roads = M.roads;
+      us.plan = toPath(M.routes.baltimore);
+      us.routes = ['memphis', 'naperville'].map(function (k) {
+        var front = 0;
+        US_VEH.forEach(function (v) { if (v.route === k && v.tone === 'ok') front = Math.max(front, v.t); });
+        var sp = splitLine(M.routes[k], front);
+        return { done: sp.done, rest: sp.rest };
+      });
+      us.cities = M.cities.map(function (c) { var p = pc(W, H, c.p); return { n: c.n, left: p[0], top: p[1] }; });
+      us.shields = M.shields.map(function (c) { var p = pc(W, H, c.p); return { n: c.n, left: p[0], top: p[1] }; });
+      us.hubs = [
+        ['portland', 'Portland forwarder', 'Main hub · 6 pieces in', true],
+        ['memphis', 'Memphis', 'West Elm · Pottery Barn · Williams-Sonoma'],
+        ['naperville', 'Chicago area', 'Crate & Barrel · CB2'],
+        ['baltimore', 'Baltimore', 'RH · nothing shipped yet']
+      ].map(function (h) { var p = pc(W, H, M.hubs[h[0]]); return { left: p[0], top: p[1], name: h[1], sub: h[2], dotCls: 'lm-dot' + (h[3] ? '' : ' lm-dot-sm') }; });
+      us.veh = US_VEH.map(function (v) { return vehObj(v, splitLine(M.routes[v.route], v.t).at, W, H); });
+
+      var Wm = map.world;
+      world.land = Wm.land; world.lakes = Wm.lakes; world.borders = Wm.borders;
+      world.feeders = ['memphis', 'naperville', 'baltimore'].map(function (k) { return 'M' + fmt(WD[k]) + 'L' + fmt(WD.portland); }).join('');
+      var sea = splitLine(PACIFIC, WORLD_VEH[0].at);
+      world.done = sea.done; world.rest = sea.rest;
+      world.hubs = [
+        { at: WD.portland, name: 'Portland', sub: 'Forwarder', big: true },
+        { at: WD.bangkok, name: 'Bangkok', sub: 'Laem Chabang port', big: true },
+        { at: WD.memphis }, { at: WD.naperville }, { at: WD.baltimore }
+      ].map(function (h) { var p = pc(WD.W, WD.H, h.at); return { left: p[0], top: p[1], name: h.name || '', sub: h.sub || '', hasName: !!h.name, dotCls: 'lm-dot' + (h.big ? '' : ' lm-dot-sm') }; });
+      world.veh = WORLD_VEH.map(function (v) { return vehObj(v, splitLine(PACIFIC, v.at).at, WD.W, WD.H); });
+    }
+
+    var th = { land: '', lakes: '', borders: '', roads: '', huahin: '', done: '', rest: '', delivery: '', regions: [], cities: [], shields: [], hubs: [], veh: [] };
+    if (map && map.th) {
+      var Tm = map.th;
+      th.land = Tm.land; th.lakes = Tm.lakes; th.borders = Tm.borders; th.roads = Tm.roads;
+      th.huahin = toPath(Tm.routes.huahin);
+      var ap = splitLine(Tm.routes.approach, TH_VEH[0].at);
+      th.done = ap.done; th.rest = ap.rest; th.delivery = toPath(Tm.routes.delivery);
+      th.regions = (Tm.regions || []).map(function (c) { var p = pc(Tm.W, Tm.H, c.p); return { n: c.n, left: p[0], top: p[1] }; });
+      th.cities = Tm.cities.map(function (c) { var p = pc(Tm.W, Tm.H, c.p); return { n: c.n, left: p[0], top: p[1] }; });
+      th.shields = Tm.shields.map(function (c) { var p = pc(Tm.W, Tm.H, c.p); return { n: c.n, left: p[0], top: p[1] }; });
+      th.hubs = [
+        ['port', 'Laem Chabang port', 'Customs clearance', true],
+        ['bangkok', 'Bangkok', '3 project sites', true, true],
+        ['thonglor', '', ''],
+        ['huahin', 'Hua Hin', 'Hua Hin Villa', true, true]
+      ].map(function (h) { var p = pc(Tm.W, Tm.H, Tm.hubs[h[0]]); return { left: p[0], top: p[1], name: h[1], sub: h[2], hasName: !!h[1], cls: 'lm-hub' + (h[4] ? ' lm-hub-left' : ''), dotCls: 'lm-dot' + (h[3] ? '' : ' lm-dot-sm') }; });
+      th.veh = TH_VEH.map(function (v) { return vehObj(v, splitLine(Tm.routes.approach, v.at).at, Tm.W, Tm.H); });
+    }
+    var list = view === 'us' ? us.veh : view === 'th' ? th.veh : world.veh;
+    var tipV = null;
+    list.forEach(function (o) { if (o.id === sel) tipV = o; });
+    var tip = tipV ? {
+      show: !s.tipHidden, cls: tipV.tipCls, left: tipV.left, top: tipV.top, status: tipV.v.status, when: tipV.v.when, item: tipV.v.item,
+      hasOrder: !!(tipV.v.order && onOpen), open: function () { if (onOpen) onOpen(tipV.v.order); }
+    } : { show: false, cls: 'lm-tip', left: '0', top: '0', status: '', when: '', item: '', hasOrder: false, open: function () {} };
+
+    var toWorld = view === 'us';
+    var compact = !!this.props.compact;
+    var DEFAULT_FY = { us: 0.4, world: 0.4, th: 0.58 };
+    var fy = sel && fyOf[sel] != null && list.some(function (o) { return o.id === sel; }) ? fyOf[sel] : DEFAULT_FY[view];
+    return {
+      fy: fy.toFixed(3), inset: (this.props.inset || 0) + 'px',
+      compact: compact, full: !compact, rootCls: 'lm' + (compact ? ' lm-compact' : ''),
+      subtitle: SUBTITLES[view],
+      viewBtns: VIEWS.filter(function (v) { return v[0] !== view; }).map(function (v) {
+        return { label: v[1], icon: v[2], go: function (e) {
+          if (e && e.stopPropagation) e.stopPropagation();
+          if (self.props.onView) self.props.onView(v[0]);
+          self.setState(controlled ? { view: v[0], tipHidden: false } : { view: v[0], sel: v[0] === 'world' ? 'w1' : v[0] === 'th' ? 't1' : 'v1' });
+        } };
+      }),
+      isTH: view === 'th', th: th,
+      toggle: function () {
+        var nv = toWorld ? 'world' : 'us';
+        if (self.props.onView) self.props.onView(nv);
+        self.setState(controlled ? { view: nv, tipHidden: false } : { view: nv, sel: nv === 'world' ? 'w1' : 'v1' });
+      },
+      toggleIcon: toWorld ? 'ship' : 'truck',
+      toggleLabel: toWorld ? 'Zoom out: world' : 'Zoom in: USA',
+      loading: !map && !s.mapErr,
+      isUS: view === 'us', isWorld: view === 'world',
+      us: us, world: world, tip: tip,
+      hideTip: function () {
+        if (self.props.onClear) self.props.onClear();
+        if (!(self.state || {}).tipHidden) self.setState({ tipHidden: true });
+      },
+      stop: function (e) { if (e && e.stopPropagation) e.stopPropagation(); }
+    };
+  }
+}
+</script>
+</body>
+</html>

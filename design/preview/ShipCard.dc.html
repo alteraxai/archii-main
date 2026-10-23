@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shipment card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.sc-card{background:var(--surface,#ffffff);color:var(--ink,#2a2723);border:1px solid var(--line,#ddd6ca);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:14px;font-family:"Montserrat",system-ui,sans-serif;font-size:14px;box-sizing:border-box}
+.sc-hi{border:2px solid var(--hi,#a8360f)}
+.sc-me{border:2px solid var(--me,#664610)}
+.sc-ok{border:2px solid var(--ok,#1e4f2e)}
+.sc-chip{display:inline-flex;align-items:center;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:600;white-space:nowrap}
+.sc-meta{display:inline-flex;align-items:center;gap:6px;color:var(--muted,#6b645a);font-size:13px}
+.sc-ic{display:inline-flex;flex:none}
+.sc-track{position:relative;height:28px}
+.sc-dash{position:absolute;left:10%;right:10%;top:13px;border-top:2px dashed var(--line,#ddd6ca)}
+.sc-line{position:absolute;left:10%;top:12px;height:4px;border-radius:2px}
+.ln-ok{background:var(--ok,#1e4f2e)}.ln-me{background:var(--me,#664610)}.ln-hi{background:var(--hi,#a8360f)}
+.sc-mark{position:absolute;top:0;width:28px;height:28px;margin-left:-14px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:5px}
+.mk-ok{background:var(--ok,#1e4f2e);color:var(--surface,#ffffff)}
+.mk-me{background:var(--me,#664610);color:var(--surface,#ffffff)}
+.mk-hi{background:var(--hi,#a8360f);color:var(--surface,#ffffff)}
+.st{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;text-align:center}
+.st-done{color:var(--ink,#2a2723);font-weight:500}
+.st-todo{color:var(--muted,#6b645a)}
+.st-ok{color:var(--ok,#1e4f2e);font-weight:700}
+.st-me{color:var(--me,#664610);font-weight:700}
+.st-hi{color:var(--hi,#a8360f);font-weight:700}
+.sc-thumb{display:inline-flex;align-items:center;justify-content:center;flex:none;background:var(--tile,#f3eee4);color:var(--gold,#a67c3a);border-radius:10px;box-sizing:border-box}
+.sc-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 4px;border:0;background:none;color:var(--gold,#8a6428);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.sc-btn:hover{text-decoration:underline}
+.c-high{background:var(--hi-bg,#fbe4d8);color:var(--hi,#a8360f)}
+.c-medium{background:var(--me-bg,#f5e9cf);color:var(--me,#664610)}
+.c-transit{background:var(--in-bg,#e2eaf3);color:var(--in,#23425e)}
+.c-ok{background:var(--ok-bg,#e1eee4);color:var(--ok,#1e4f2e)}
+.c-gold{background:var(--gold,#a67c3a);color:var(--onGold,#ffffff)}
+.sc-note{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:8px 12px;border-radius:10px}
+</style>
+</helmet>
+<article class="{{cardCls}}">
+  <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start">
+    <div style="flex: 999 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+        <span style="font-size: 20px; font-weight: 700; letter-spacing: .01em">{{s.id}}</span>
+        <span class="{{s.chipCls}}">{{s.chip}}</span>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px 18px">
+        <span class="sc-meta"><span class="sc-ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="pin" hint-size="16px,16px"></dc-import></span>{{s.place}}</span>
+        <span class="sc-meta"><span class="sc-ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="calendar" hint-size="16px,16px"></dc-import></span>{{s.eta}}</span>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center">
+        <span class="sc-thumb" style="width: 40px; height: 40px; padding: 7px"><dc-import name="Glyph" k="{{s.g}}" hint-size="26px,26px"></dc-import></span>
+        <span style="font-size: 13px"><strong>{{s.item}}</strong> <span style="color: var(--muted, #6b645a)">· {{s.vendor}}</span></span>
+      </div>
+    </div>
+    <span style="width: 160px; height: 80px; display: inline-flex; color: var(--gold, #a67c3a)"><dc-import name="Glyph" k="{{s.vehicle}}" hint-size="160px,80px"></dc-import></span>
+  </div>
+
+  <div style="overflow-x: auto">
+    <div style="min-width: 540px; display: flex; flex-direction: column; gap: 10px">
+      <div class="sc-track" role="img" aria-label="{{s.aria}}">
+        <span class="sc-dash"></span>
+        <span class="{{s.lineCls}}" style="width: {{s.lineW}}"></span>
+        <span class="{{s.markCls}}" style="left: {{s.pos}}"><dc-import name="Glyph" k="{{s.markIcon}}" hint-size="18px,18px"></dc-import></span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px">
+        <sc-for list="{{s.steps}}" as="st" hint-placeholder-count="5">
+          <span class="{{st.cls}}"><span class="sc-ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="{{st.icon}}" hint-size="16px,16px"></dc-import></span>{{st.label}}</span>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between">
+    <sc-if value="{{s.hasNote}}" hint-placeholder-val="{{ false }}">
+      <span class="{{s.noteCls}}"><span class="sc-ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="alert" hint-size="16px,16px"></dc-import></span>{{s.note}}</span>
+    </sc-if>
+    <span style="flex: 1"></span>
+    <button class="sc-btn" onClick="{{s.open}}">{{s.openLabel}}<span class="sc-ic" style="width: 16px; height: 16px"><dc-import name="Glyph" k="arrow" hint-size="16px,16px"></dc-import></span></button>
+  </div>
+</article>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"s":{"editor":null},"$preview":{"width":760,"height":300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var s = this.props.s || {
+      id: 'ARC-00101-P01', chip: 'In transit', chipCls: 'sc-chip', place: 'To Portland forwarder', eta: 'ETA Oct 27',
+      g: 'chair', item: 'Dining Chair ×2', vendor: 'West Elm', vehicle: 'vvan',
+      lineCls: 'sc-line ln-ok', lineW: '40%', pos: '50%', markCls: 'sc-mark mk-ok', markIcon: 'truck', aria: 'In transit',
+      steps: [
+        { icon: 'receipt', label: 'Ordered', cls: 'st st-done' }, { icon: 'box', label: 'Shipped', cls: 'st st-done' },
+        { icon: 'truck', label: 'In transit', cls: 'st st-ok' }, { icon: 'pin', label: 'Delivered', cls: 'st st-todo' },
+        { icon: 'warehouse', label: 'At forwarder', cls: 'st st-todo' }
+      ],
+      hasNote: false, note: '', noteCls: 'sc-note', openLabel: 'Open order', tone: 'ok', open: function () {}
+    };
+    return { s: s, cardCls: 'sc-card' + (s.tone === 'hi' ? ' sc-hi' : s.tone === 'me' ? ' sc-me' : s.highlight ? ' sc-ok' : '') };
+  }
+}
+</script>
+</body>
+</html>

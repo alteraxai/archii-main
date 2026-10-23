@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ARCHII Quote Helper</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header><strong>ARCHII</strong><span>Add product to quote · reader v20</span></header>
+
+  <main>
+    <p id="status" class="status" role="status">Reading this page…</p>
+
+    <section id="preview" hidden>
+      <h1 id="heading"></h1>
+      <div class="layout">
+        <img id="pic" alt="" hidden>
+        <dl id="rows"></dl>
+      </div>
+      <p id="sizeHint" class="hint" hidden></p>
+      <button id="add" type="button" class="primary">Add to ARCHII</button>
+    </section>
+
+    <p id="result" class="result" hidden></p>
+  </main>
+
+  <footer>
+    <label>App address
+      <input id="app" type="url" spellcheck="false" aria-label="App address">
+    </label>
+    <button id="open" type="button">Open ARCHII</button>
+  </footer>
+  <script src="popup.js"></script>
+</body>
+</html>
