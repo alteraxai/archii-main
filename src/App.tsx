@@ -15,6 +15,7 @@ import { InboxPanel } from './ui/InboxPanel'
 import { ItemCard, type ImportStatus } from './ui/ItemCard'
 import { PricingSettingsPanel } from './ui/PricingSettingsPanel'
 import { TermsEditor } from './ui/TermsEditor'
+import { usePdfZoom } from './ui/usePdfZoom'
 import { useQuotePreview } from './ui/useQuotePreview'
 
 function cloneAsNew(q: Quote): Quote {
@@ -53,6 +54,7 @@ export default function App() {
   const [status, setStatus] = useState('Not saved yet')
   const [notice, setNotice] = useState('')
   const importRef = useRef<HTMLInputElement>(null)
+  const { paneRef, zoomParam } = usePdfZoom()
   const sigFileRef = useRef<HTMLInputElement>(null)
   const [imports, setImports] = useState<Record<string, ImportStatus>>({})
   const [bulkLinks, setBulkLinks] = useState('')
@@ -304,7 +306,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand">ARCHII <span>Quotation generator</span></div>
+        <div className="brand">Quotation generator</div>
         <div className="top-actions">
           <button type="button" onClick={() => startNewQuote(usedNumbers)}>New quote</button>
           <button type="button" onClick={saveNow}>Save</button>
@@ -426,13 +428,13 @@ export default function App() {
           <DraftsPanel drafts={drafts} currentId={quote.id} onOpen={openQuote} onDuplicate={duplicateDraft} onDelete={deleteDraft} />
         </main>
 
-        <aside className="preview" aria-label="Live PDF preview">
+        <aside className="preview" aria-label="Live PDF preview" ref={paneRef}>
           <div className="preview-bar">
             <strong>Live preview</strong>
             <span className="muted">{preview.busy ? 'Updating…' : 'Matches the PDF download'}</span>
           </div>
           {preview.error ? <p className="error">{preview.error}</p> : null}
-          {preview.url ? <iframe title="Quotation PDF preview" src={`${preview.url}#toolbar=0&navpanes=0`} /> : <div className="preview-empty">Building preview…</div>}
+          {preview.url ? <iframe title="Quotation PDF preview" src={`${preview.url}#toolbar=0&navpanes=0&${zoomParam}`} /> : <div className="preview-empty">Building preview…</div>}
         </aside>
       </div>
     </div>

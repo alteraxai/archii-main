@@ -1,8 +1,8 @@
-// Builds the detailed live-map data: land, lakes, state borders, interstates, cities, truck routes.
-// Usage: node geo2.js <world-atlas dir> <us-atlas dir> <lakes geojson> <out.json>
+// Builds the detailed live-map data: land, lakes, state borders, real interstates + faint highways (Natural Earth), cities, truck routes snapped to the real roads.
+// Usage: node geo2.cjs <world-atlas dir> <us-atlas dir> <lakes geojson> <out.json>
 const fs = require('fs');
 const path = require('path');
-const [, , WA, UA, LAKES, OUT] = process.argv;
+const [, , WA, UA, LAKES, OUT, ROADS] = process.argv; // ROADS = ne_10m_roads.geojson (Natural Earth)
 
 const VIEWS = {
   us: { lon0: -126, lon1: -66, lat0: 23, lat1: 50, W: 1000, cosK: Math.cos((37 * Math.PI) / 180), offsets: [0] },
@@ -107,26 +107,9 @@ const C = {
   Winnemucca: [-117.74, 40.97], Elko: [-115.76, 40.83], Omaha: [-95.94, 41.26], Lincoln: [-96.7, 40.81], NorthPlatte: [-100.77, 41.12], DesMoines: [-93.6, 41.59],
   SiouxFalls: [-96.73, 43.55], RapidCity: [-103.23, 44.08], FortSmith: [-94.4, 35.39], LittleRock: [-92.29, 34.75], Memphis: [-90.05, 35.15], StJohnsbury: [-72.0, 44.4]
 };
-const I = {
-  'I-5': ['SanDiego', 'LosAngeles', 'Bakersfield', 'Sacramento', 'Redding', 'Medford', 'Eugene', 'Salem', 'Portland', 'Seattle', 'Bellingham'],
-  'I-10': ['LosAngeles', 'Phoenix', 'Tucson', 'ElPaso', 'SanAntonio', 'Houston', 'BatonRouge', 'NewOrleans', 'Mobile', 'Tallahassee', 'Jacksonville'],
-  'I-15': ['SanDiego', 'Barstow', 'LasVegas', 'CoveFort', 'SaltLakeCity', 'Ogden', 'IdahoFalls', 'Butte', 'GreatFalls'],
-  'I-20': ['Dallas', 'Shreveport', 'Jackson', 'Birmingham', 'Atlanta', 'ColumbiaSC', 'Florence'],
-  'I-25': ['ElPaso', 'Albuquerque', 'Denver', 'Cheyenne', 'Casper', 'BuffaloWY'],
-  'I-35': ['Laredo', 'SanAntonio', 'Austin', 'Dallas', 'OklahomaCity', 'Wichita', 'KansasCity', 'DesMoines', 'Minneapolis', 'Duluth'],
-  'I-40': ['Barstow', 'Flagstaff', 'Albuquerque', 'Amarillo', 'OklahomaCity', 'FortSmith', 'LittleRock', 'Memphis', 'Nashville', 'Knoxville', 'Asheville', 'Raleigh', 'Wilmington'],
-  'I-55': ['NewOrleans', 'Jackson', 'Memphis', 'StLouis', 'Chicago'],
-  'I-65': ['Mobile', 'Montgomery', 'Birmingham', 'Nashville', 'Louisville', 'Indianapolis', 'Gary'],
-  'I-70': ['CoveFort', 'GrandJunction', 'Denver', 'Limon', 'Goodland', 'Hays', 'Salina', 'Topeka', 'KansasCity', 'StLouis', 'Indianapolis', 'Columbus', 'Breezewood', 'Baltimore'],
-  'I-75': ['Miami', 'Tampa', 'Atlanta', 'Chattanooga', 'Knoxville', 'Lexington', 'Cincinnati', 'Toledo', 'Detroit'],
-  'I-80': ['SanFrancisco', 'Sacramento', 'Reno', 'Winnemucca', 'Elko', 'SaltLakeCity', 'Echo', 'RockSprings', 'Rawlins', 'Laramie', 'Cheyenne', 'NorthPlatte', 'Lincoln', 'Omaha', 'DesMoines', 'Chicago', 'Toledo', 'Cleveland', 'NewYork'],
-  'I-84': ['Portland', 'TheDalles', 'Hermiston', 'Pendleton', 'LaGrande', 'BakerCity', 'OntarioOR', 'Boise', 'TwinFalls', 'Tremonton', 'Ogden', 'Echo'],
-  'I-90': ['Seattle', 'Ritzville', 'Spokane', 'CoeurDAlene', 'Missoula', 'Butte', 'Bozeman', 'Billings', 'BuffaloWY', 'RapidCity', 'SiouxFalls', 'Madison', 'Rockford', 'Chicago', 'Toledo', 'Cleveland', 'Erie', 'Buffalo', 'Syracuse', 'Albany', 'Boston'],
-  'I-94': ['Billings', 'MilesCity', 'Glendive', 'Dickinson', 'Bismarck', 'Fargo', 'StCloud', 'Minneapolis', 'EauClaire', 'Tomah', 'Madison', 'Milwaukee', 'Chicago', 'Detroit'],
-  'I-95': ['Miami', 'Orlando', 'Jacksonville', 'Savannah', 'Florence', 'Fayetteville', 'Richmond', 'Washington', 'Baltimore', 'Philadelphia', 'NewYork', 'Boston'],
-  'I-82': ['Ritzville', 'Pasco', 'Hermiston'],
-  'I-29': ['KansasCity', 'Omaha', 'SiouxFalls', 'Fargo']
-};
+const { EXTRA_CITIES, TOWNS } = require('./minor-roads.cjs');
+const { loadRoads } = require('./real-roads.cjs');
+Object.assign(C, EXTRA_CITIES);
 const SHIELDS = [['I-5', 'Medford', 'Redding'], ['I-80', 'Elko', 'Winnemucca'], ['I-90', 'RapidCity', 'BuffaloWY'], ['I-94', 'Bismarck', 'Dickinson'], ['I-84', 'Boise', 'TwinFalls'],
   ['I-40', 'Amarillo', 'Albuquerque'], ['I-70', 'Hays', 'Goodland'], ['I-10', 'ElPaso', 'Tucson'], ['I-95', 'Richmond', 'Fayetteville'], ['I-35', 'Wichita', 'OklahomaCity'], ['I-25', 'Casper', 'Cheyenne'], ['I-15', 'IdahoFalls', 'Butte']];
 const CITY_LABELS = ['Seattle', 'SanFrancisco', 'LosAngeles', 'LasVegas', 'Phoenix', 'SaltLakeCity', 'Denver', 'Dallas', 'Houston', 'KansasCity', 'Minneapolis', 'StLouis', 'Atlanta', 'Miami', 'NewYork', 'Boston', 'Detroit', 'Boise', 'Billings', 'Nashville'];
@@ -140,17 +123,22 @@ const ROUTES = {
 };
 
 const us = VIEWS.us, world = VIEWS.world;
+// drop points closer than 1.2 px to the previous one (keeps the last)
+const thin = (pts) => pts.filter((p, i) => i === 0 || i === pts.length - 1 || Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) >= 2);
 const usLand = pathOf(us, land50, { closed: true, minStep: 2.5 });
 const usLakes = pathOf(us, lakeRings, { closed: true, minStep: 1.5, minSize: 5 });
 const usStates = pathOf(us, interiorArcs(states, 'states'), { closed: false, minStep: 1.5 });
 const usBorders = pathOf(us, interiorArcs(countries50, 'countries'), { closed: false, minStep: 1.5 });
-const usRoads = pathOf(us, Object.values(I).map((seq) => seq.map((c) => C[c])), { closed: false, minStep: 0.5 });
+const real = loadRoads(ROADS);
+const usRoads = pathOf(us, real.interstates, { closed: false, minStep: 1.2 });
+const usMinor = pathOf(us, real.minor, { closed: false, minStep: 2.6 });
+const usTowns = TOWNS.map((c) => { if (!C[c]) throw new Error('unknown town ' + c); const [x, y] = pt(us, ...C[c]); return 'M' + x + ' ' + y + 'l0.01 0'; }).join('');
 const result = {
   us: {
-    W: us.W, H: us.H, land: usLand, lakes: usLakes, states: usStates, borders: usBorders, roads: usRoads,
+    W: us.W, H: us.H, land: usLand, lakes: usLakes, states: usStates, borders: usBorders, roads: usRoads, minor: usMinor, towns: usTowns,
     cities: CITY_LABELS.map((c) => ({ n: NICE[c] || c, p: pt(us, ...C[c]) })),
-    shields: SHIELDS.map(([n, a, b]) => ({ n, p: pt(us, (C[a][0] + C[b][0]) / 2, (C[a][1] + C[b][1]) / 2) })),
-    routes: Object.fromEntries(Object.entries(ROUTES).map(([k, seq]) => [k, seq.map((c) => pt(us, ...C[c]))])),
+    shields: SHIELDS.map(([n, a, b]) => ({ n, p: pt(us, ...real.onInterstate(n.slice(2), [(C[a][0] + C[b][0]) / 2, (C[a][1] + C[b][1]) / 2])) })),
+    routes: Object.fromEntries(Object.entries(ROUTES).map(([k, seq]) => { const r = real.snapRoute(seq.map((c) => C[c])); console.log('route', k, 'points', r.points.length, 'straight hops', r.fallbacks); return [k, thin(r.points.map((q) => pt(us, ...q)))]; })),
     hubs: { portland: pt(us, ...C.Portland), memphis: pt(us, ...C.Memphis), naperville: pt(us, ...C.Naperville), baltimore: pt(us, ...C.Baltimore) }
   },
   world: {
@@ -179,7 +167,7 @@ const TH_ROADS = [
 ];
 const TH_SHIELDS = [['1', 'NakhonSawan', 'Tak'], ['2', 'KhonKaen', 'UdonThani'], ['4', 'Prachuap', 'Chumphon'], ['3', 'Rayong', 'Chanthaburi'], ['24', 'NakhonRatchasima', 'Ubon']];
 const TH_CITIES = [['ChiangMai', 'Chiang Mai'], ['ChiangRai', 'Chiang Rai'], ['Phitsanulok', 'Phitsanulok'], ['KhonKaen', 'Khon Kaen'], ['UdonThani', 'Udon Thani'],
-  ['NakhonRatchasima', 'Nakhon Ratchasima'], ['Ubon', 'Ubon Ratchathani'], ['NakhonSawan', 'Nakhon Sawan'], ['Pattaya', 'Pattaya'], ['Chumphon', 'Chumphon'], ['SuratThani', 'Surat Thani'], ['Kanchanaburi', 'Kanchanaburi']];
+  ['NakhonRatchasima', 'Nakhon Ratchasima'], ['Ubon', 'Ubon Ratchathani'], ['NakhonSawan', 'Nakhon Sawan'], ['Chumphon', 'Chumphon'], ['SuratThani', 'Surat Thani']];
 const TH_COUNTRIES = [['Myanmar', 96.6, 17.5], ['Laos', 103.6, 19.6], ['Cambodia', 104.8, 12.8], ['Vietnam', 107.6, 15.3], ['Gulf of Thailand', 101.4, 10.3], ['Andaman Sea', 96.2, 11.5]];
 const th = VIEWS.th;
 const land10 = polysOf(read(path.join(WA, 'land-10m.json')), 'land').flat();
@@ -202,7 +190,7 @@ result.th = {
 console.log('th', th.H, 'land', result.th.land.length, 'borders', result.th.borders.length, JSON.stringify(result.th.hubs));
 fs.writeFileSync(OUT, JSON.stringify(result));
 const kb = (s) => (s.length / 1024).toFixed(0) + 'KB';
-console.log('us', us.H, 'land', kb(usLand), 'lakes', kb(usLakes), 'states', kb(usStates), 'borders', kb(usBorders), 'roads', kb(usRoads));
+console.log('us', us.H, 'land', kb(usLand), 'lakes', kb(usLakes), 'states', kb(usStates), 'borders', kb(usBorders), 'roads', kb(usRoads), 'minor', kb(usMinor), 'towns', kb(usTowns));
 console.log('world land', kb(result.world.land), 'lakes', kb(result.world.lakes), 'borders', kb(result.world.borders));
 console.log('total', (fs.statSync(OUT).size / 1024).toFixed(0) + 'KB');
 console.log(JSON.stringify(result.us.hubs));

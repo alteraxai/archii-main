@@ -1,10 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>ARCHII Quotation Generator</title>
+    <title>ARCHII</title>
+    <!-- Apply a saved light theme before the first paint, so there is no dark flash. -->
+    <script>try{if(localStorage.getItem('archii-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
   </head>
   <body>
     <div id="root"></div>

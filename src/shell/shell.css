@@ -1,0 +1,119 @@
+/* Theme colours. Dark is the default; the toggle sets data-theme on <html>. */
+:root {
+  color-scheme: dark;
+  --sh-bg: #09090a;
+  --sh-surface: #141416;
+  --sh-surface2: #1c1c1f;
+  --sh-line: #2a2a2e;
+  --sh-ink: #f4f4f5;
+  --sh-muted: #9a9aa1;
+  --sh-accent: #2ee6c5;
+  --sh-accent-hover: #5cf0d9;
+  --sh-on-accent: #05201b;
+  --sh-danger: #ff9b87;
+  --sh-top: 54px;
+  /* Status colours: problem, needs a check, moving, fine, neutral. */
+  --sh-hi: #ff9b87; --sh-hi-bg: #3a1714;
+  --sh-me: #f6cf63; --sh-me-bg: #372c10;
+  --sh-in: #8fb8ff; --sh-in-bg: #15233a;
+  --sh-ok: #7bd88f; --sh-ok-bg: #11291a;
+  --sh-mu: #c7c7cc; --sh-mu-bg: #232326;
+  --sh-tile: #202023;
+  /* Live map: water, land, coast, roads, borders, place names, travelled route, route still to go. */
+  --sh-map-bg: #0e0f11; --sh-land: #1d1e22; --sh-coast: #2c2d32; --sh-road: #35373d; --sh-border: #45474e;
+  --sh-city: #8c8f96; --sh-route: #2ee6c5; --sh-route-rest: #4f6f69;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --sh-bg: #faf9f6;
+  --sh-surface: #ffffff;
+  --sh-surface2: #f3f1ec;
+  --sh-line: #d9d5cc;
+  --sh-ink: #2a2723;
+  --sh-muted: #6f6a63;
+  --sh-accent: #a67c3a;
+  --sh-accent-hover: #8f6a2f;
+  --sh-on-accent: #ffffff;
+  --sh-danger: #a33a2e;
+  --sh-hi: #a8360f; --sh-hi-bg: #fbe4d8;
+  --sh-me: #664610; --sh-me-bg: #f5e9cf;
+  --sh-in: #23425e; --sh-in-bg: #e2eaf3;
+  --sh-ok: #1e4f2e; --sh-ok-bg: #e1eee4;
+  --sh-mu: #4f4a43; --sh-mu-bg: #eeebe5;
+  --sh-tile: #f3eee4;
+  --sh-map-bg: #dfe7ea; --sh-land: #f4f3ef; --sh-coast: #cfd2d4; --sh-road: #c9cbce; --sh-border: #a9adb2;
+  --sh-city: #5f6368; --sh-route: #0f8f7a; --sh-route-rest: #8fa9a4;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--sh-bg);
+  color: var(--sh-ink);
+  font-family: 'Sarabun', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* Scrollbars follow the theme. */
+* { scrollbar-width: thin; scrollbar-color: var(--sh-line) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--sh-line); border-radius: 999px; border: 3px solid var(--sh-bg); }
+::-webkit-scrollbar-thumb:hover { background: var(--sh-muted); }
+
+.sh-root { display: flex; min-height: 100%; }
+
+.sh-rail {
+  position: sticky; top: 0; align-self: flex-start; height: 100vh; flex: 0 0 60px;
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px;
+  background: var(--sh-surface); border-right: 1px solid var(--sh-line);
+}
+.sh-logo {
+  width: 36px; height: 36px; margin-bottom: 10px; display: flex; align-items: center; justify-content: center;
+  border-radius: 10px; background: var(--sh-accent); color: var(--sh-on-accent);
+  font-family: 'Cormorant Garamond', Georgia, serif; font-size: 22px; font-weight: 700;
+}
+.sh-rail-btn {
+  width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 10px; background: transparent; color: var(--sh-muted); cursor: pointer;
+}
+.sh-rail-btn:hover { background: var(--sh-surface2); color: var(--sh-ink); }
+.sh-rail-btn.on { background: var(--sh-surface2); color: var(--sh-accent); box-shadow: inset 0 0 0 1px var(--sh-line); }
+.sh-rail-btn:focus-visible, .sh-icon-btn:focus-visible { outline: 2px solid var(--sh-accent); outline-offset: 1px; }
+
+.sh-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sh-top {
+  position: sticky; top: 0; z-index: 20; height: var(--sh-top);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px;
+  background: var(--sh-surface); border-bottom: 1px solid var(--sh-line);
+}
+.sh-title { margin: 0; font-size: 18px; font-weight: 600; }
+.sh-left { display: flex; align-items: center; gap: 10px; }
+.sh-demo {
+  padding: 2px 8px; border-radius: 999px; background: var(--sh-accent); color: var(--sh-on-accent);
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em; white-space: nowrap;
+}
+.sh-icon-btn {
+  width: 38px; height: 38px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--sh-line); border-radius: 10px; background: var(--sh-surface2); color: var(--sh-ink); cursor: pointer;
+}
+.sh-icon-btn:hover { border-color: var(--sh-accent); color: var(--sh-accent); }
+.sh-content { flex: 1; min-width: 0; }
+.sh-pad { padding: 24px; color: var(--sh-muted); }
+
+.sh-soon { max-width: 520px; margin: 12vh auto 0; padding: 24px; text-align: center; color: var(--sh-muted); }
+.sh-soon h2 { margin: 12px 0 6px; color: var(--sh-ink); font-size: 22px; }
+.sh-soon p { margin: 0 0 8px; }
+.sh-soon-icon {
+  width: 56px; height: 56px; margin: 0 auto; display: flex; align-items: center; justify-content: center;
+  border-radius: 14px; background: var(--sh-surface2); color: var(--sh-accent);
+}
+.sh-soon-note { font-size: 12px; }
+
+@media (max-width: 720px) {
+  .sh-root { flex-direction: column; }
+  .sh-rail { position: static; height: auto; flex: none; flex-direction: row; flex-wrap: wrap; justify-content: center; border-right: 0; border-bottom: 1px solid var(--sh-line); }
+  .sh-logo { margin: 0 6px 0 0; }
+}
