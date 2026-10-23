@@ -142,4 +142,46 @@
   .signature-box { display: flex; flex-direction: column; gap: 6px; }
   .signature-actions { display: flex; flex-wrap: wrap; gap: 8px; }
   .signature-preview { height: 48px; width: auto; align-self: flex-start; background: #fff; border: 1px dashed var(--line); padding: 4px 10px; }
+
+  /* Status, deposit and the Quotes register */
+  .layout[hidden] { display: none; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; background: transparent; padding: 4px 12px; }
+  .seg button.on { background: var(--section); font-weight: 600; box-shadow: inset 0 -2px 0 var(--gold); }
+  .chip { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; line-height: 1; padding: 3px 7px; border-radius: 10px; margin-left: 6px; white-space: nowrap; background: var(--sh-mu-bg); color: var(--sh-mu); }
+  .chip.st-sent { background: var(--sh-in-bg); color: var(--sh-in); }
+  .chip.st-accepted { background: var(--sh-ok-bg); color: var(--sh-ok); }
+  .chip.st-rejected { background: var(--sh-hi-bg); color: var(--sh-hi); }
+  .chip.st-revised { background: var(--sh-me-bg); color: var(--sh-me); }
+  .chip.rev { background: transparent; border: 1px solid var(--line); color: var(--muted); }
+  .status-panel .grid3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .status-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
+  label.check { flex-direction: row; align-items: center; gap: 6px; color: var(--ink); }
+  label.check input { width: auto; }
+  .dep { font-size: 12px; color: var(--muted); }
+  .dep-paid { color: var(--sh-ok); }
+  .dep-partial { color: var(--sh-me); }
+  .dep-unpaid { color: var(--sh-hi); }
+  .register { padding: 16px max(16px, 2vw); display: flex; flex-direction: column; gap: 10px; }
+  .reg-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+  .reg-sum { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--muted); }
+  .reg-sum strong { color: var(--ink); }
+  .reg-search { width: 260px; max-width: 100%; }
+  .reg-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill { border-radius: 14px; padding: 3px 11px; }
+  .pill.on { background: var(--ink); color: var(--bg); border-color: var(--ink); font-weight: 600; }
+  .pill .count { opacity: 0.65; margin-left: 4px; }
+  .reg-scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+  .reg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .reg-table th { text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .reg-table td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .reg-table tbody tr { cursor: pointer; }
+  .reg-table tbody tr:hover { background: var(--section); }
+  .reg-table tr.current td:first-child { box-shadow: inset 3px 0 0 var(--gold); }
+  .reg-table tr.dim td { opacity: 0.6; }
+  .reg-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .reg-table .dep { display: block; }
+  button.link { border: 0; background: none; padding: 0; font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); }
+  .reg-empty { padding: 16px; margin: 0; }
+  @media (max-width: 700px) { .status-panel .grid3 { grid-template-columns: minmax(0, 1fr); } }
 }

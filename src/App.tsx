@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import './App.css'
-import { addDays, DEFAULT_ACCEPTANCE_TEXT, newItem, newQuote, OLD_ACCEPTANCE_TEXTS, quoteFileName, sampleQuote, suggestQuoteNumber, todayIso, uid } from './data/factory'
+import { addDays, cloneAsNew, DEFAULT_ACCEPTANCE_TEXT, newItem, newQuote, OLD_ACCEPTANCE_TEXTS, quoteFileName, reviseQuote, sampleQuote, suggestQuoteNumber, todayIso, uid } from './data/factory'
 import { calculateTotals } from './domain/calculate'
 import { formatThb } from './domain/money'
 import { DEFAULT_PRICING_SETTINGS } from './domain/pricing'
-import type { PricingSettings, Quote, QuoteItem, QuoteDefaults } from './domain/types'
+import { DEPOSIT_LABEL, depositInfo, revisionLabel, STATUS_LABEL, STATUSES } from './domain/status'
+import type { PricingSettings, Quote, QuoteItem, QuoteDefaults, QuoteStatus } from './domain/types'
 import { browserQuotes, browserSettings, parseDraftFile, toDraftFile } from './storage/browserRepository'
+import { OPEN_QUOTE_EVENT, QUOTES_CHANGED_EVENT, takeOpenQuote } from './storage/handoff'
 import { DraftsPanel } from './ui/DraftsPanel'
+import { MoneyInput } from './ui/MoneyInput'
+import { QuotesRegister } from './ui/QuotesRegister'
 import { applyImport } from './import/apply'
 import { importFromLink, shrinkPhoto } from './import/client'
 import type { InboxEntry } from './import/types'
@@ -17,22 +21,6 @@ import { PricingSettingsPanel } from './ui/PricingSettingsPanel'
 import { TermsEditor } from './ui/TermsEditor'
 import { usePdfZoom } from './ui/usePdfZoom'
 import { useQuotePreview } from './ui/useQuotePreview'
-
-function cloneAsNew(q: Quote): Quote {
-  const now = new Date().toISOString()
-  const issueDate = todayIso()
-  return {
-    ...q,
-    id: uid(),
-    quoteNumber: '',
-    issueDate,
-    expiryDate: addDays(issueDate, 30),
-    items: q.items.map((i) => ({ ...i, id: uid() })),
-    terms: q.terms.map((t) => ({ ...t, id: uid(), bullets: [...t.bullets] })),
-    createdAt: now,
-    updatedAt: now,
-  }
-}
 
 function download(filename: string, blob: Blob) {
   const url = URL.createObjectURL(blob)
@@ -58,6 +46,7 @@ export default function App() {
   const sigFileRef = useRef<HTMLInputElement>(null)
   const [imports, setImports] = useState<Record<string, ImportStatus>>({})
   const [bulkLinks, setBulkLinks] = useState('')
+  const [view, setView] = useState<'edit' | 'register'>('edit')
 
   const totals = useMemo(() => calculateTotals(quote), [quote])
   const preview = useQuotePreview(quote)
@@ -103,12 +92,50 @@ export default function App() {
         setQuote(missing ? { ...first, quoteNumber: suggestQuoteNumber(list.map((d) => d.quoteNumber), first.issueDate) } : first)
         if (missing || first !== list[0]) setDirty(true)
         setStatus(`Opened latest draft, saved ${new Date(first.updatedAt).toLocaleString()}`)
+        const want = takeOpenQuote()
+        const wanted = want ? list.find((d) => d.id === want) : undefined
+        if (wanted) {
+          setQuote(wanted)
+          setDirty(false)
+          setStatus('Quote opened from Today')
+        }
       } else {
         setQuote((q) => ({ ...q, ...(startDefaults ?? {}), quoteNumber: q.quoteNumber || suggestQuoteNumber([], q.issueDate) }))
         setDirty(true)
       }
     })()
   }, [])
+
+  // The Today page can ask for a quote to be opened, and can save a quote itself (an item marked ordered).
+  const live = useRef({ id: quote.id, dirty })
+  useEffect(() => { live.current = { id: quote.id, dirty } })
+  useEffect(() => {
+    const open = async () => {
+      const id = takeOpenQuote()
+      if (!id) return
+      const q = await browserQuotes.get(id)
+      if (!q) return
+      await refreshDrafts()
+      setQuote(q)
+      setDirty(false)
+      setView('edit')
+      setStatus('Quote opened from Today')
+    }
+    const changed = async (e: Event) => {
+      await refreshDrafts()
+      const id = (e as CustomEvent<string>).detail
+      if (id === live.current.id && !live.current.dirty) {
+        const q = await browserQuotes.get(id)
+        if (q) setQuote(q)
+      }
+    }
+    window.addEventListener(OPEN_QUOTE_EVENT, open)
+    window.addEventListener(QUOTES_CHANGED_EVENT, changed)
+    return () => {
+      window.removeEventListener(OPEN_QUOTE_EVENT, open)
+      window.removeEventListener(QUOTES_CHANGED_EVENT, changed)
+    }
+  }, [refreshDrafts])
 
   // Autosave 1.2 s after the last edit.
   useEffect(() => {
@@ -128,6 +155,7 @@ export default function App() {
   }
   /** Opens a quote. One with no number gets the next automatic number straight away. */
   const openQuote = (q: Quote) => {
+    setView('edit')
     const missing = q.quoteNumber.trim() === ''
     setQuote(missing ? { ...q, quoteNumber: suggestQuoteNumber(drafts.map((d) => d.quoteNumber), q.issueDate) } : q)
     setDirty(missing)
@@ -266,6 +294,20 @@ export default function App() {
     if (q.id === quote.id) startNewQuote(drafts.filter((d) => d.id !== q.id).map((d) => d.quoteNumber))
   }
 
+  /** Makes the next revision of this quote (same number, R+1). The current version stays, marked Revised. */
+  const startRevision = async () => {
+    if (!window.confirm(`Make revision ${revisionLabel(quote.revision + 1)} of ${quote.quoteNumber}? The current version is kept and marked Revised.`)) return
+    const { old, next } = reviseQuote(quote)
+    await browserQuotes.save(old)
+    await browserQuotes.save(next)
+    await refreshDrafts()
+    openQuote(next)
+    setNotice(`Revision ${revisionLabel(next.revision)} started. The earlier version is marked Revised.`)
+  }
+
+  const deposit = depositInfo(quote)
+  const registerQuotes = [quote, ...drafts.filter((d) => d.id !== quote.id)]
+
   const moveItem = (i: number, d: -1 | 1) =>
     edit((q) => {
       const j = i + d
@@ -307,8 +349,13 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <div className="brand">Quotation generator</div>
+        <div className="seg" role="tablist" aria-label="Quotes view">
+          <button type="button" role="tab" aria-selected={view === 'edit'} className={view === 'edit' ? 'on' : ''} onClick={() => setView('edit')}>Editor</button>
+          <button type="button" role="tab" aria-selected={view === 'register'} className={view === 'register' ? 'on' : ''} onClick={() => setView('register')}>Register ({registerQuotes.length})</button>
+        </div>
         <div className="top-actions">
           <button type="button" onClick={() => startNewQuote(usedNumbers)}>New quote</button>
+          {view === 'edit' ? <>
           <button type="button" onClick={saveNow}>Save</button>
           <button type="button" onClick={() => duplicateDraft(quote)}>Duplicate</button>
           <button type="button" onClick={exportDraft}>Export draft</button>
@@ -316,6 +363,7 @@ export default function App() {
           <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={(e) => { void onImport(e.target.files?.[0]); e.target.value = '' }} />
           <button type="button" onClick={() => openQuote(sampleQuote())}>Load sample</button>
           <button type="button" className="primary" onClick={downloadPdf} disabled={!preview.blob || preview.busy}>Download PDF</button>
+          </> : null}
         </div>
       </header>
       <div className="statusbar" role="status">
@@ -323,7 +371,8 @@ export default function App() {
         {notice ? <span className="notice">{notice} <button type="button" onClick={() => setNotice('')} aria-label="Dismiss">×</button></span> : null}
       </div>
 
-      <div className="layout">
+      {view === 'register' ? <QuotesRegister quotes={registerQuotes} currentId={quote.id} onOpen={openQuote} /> : null}
+      <div className="layout" hidden={view !== 'edit'}>
         <main className="editor">
           <section className="panel">
             <h2>Quote</h2>
@@ -331,6 +380,38 @@ export default function App() {
               <label>Quote number<input placeholder={suggestedNumber} value={quote.quoteNumber} onChange={(e) => edit((q) => ({ ...q, quoteNumber: e.target.value }))} onBlur={() => { if (quote.quoteNumber.trim() === '') edit((q) => ({ ...q, quoteNumber: suggestedNumber })) }} /></label>
               <label>Issue date<input type="date" value={quote.issueDate} onChange={(e) => edit((q) => ({ ...q, issueDate: e.target.value, expiryDate: addDays(e.target.value, 30) }))} /></label>
               <label>Valid until<input type="date" value={quote.expiryDate} onChange={(e) => edit((q) => ({ ...q, expiryDate: e.target.value }))} /></label>
+            </div>
+          </section>
+
+          <section className="panel status-panel">
+            <div className="section-head">
+              <h2>Status</h2>
+              <span className="row">
+                <span className={'chip st-' + quote.status}>{STATUS_LABEL[quote.status]}</span>
+                <span className="chip rev">{revisionLabel(quote.revision)}</span>
+                {quote.closed ? <span className="chip st-closed">Closed</span> : null}
+              </span>
+            </div>
+            <div className="grid3">
+              <label>Status
+                <select value={quote.status} onChange={(e) => edit((q) => { const status = e.target.value as QuoteStatus; return { ...q, status, acceptedOn: status === 'accepted' && !q.acceptedOn ? todayIso() : q.acceptedOn } })}>
+                  {STATUSES.map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
+                </select>
+              </label>
+              <label>Deposit paid (THB)
+                <MoneyInput ariaLabel="Deposit paid" decimals={2} value={quote.depositPaid} onChange={(v) => edit((q) => ({ ...q, depositPaid: v, depositPaidDate: v > 0 && !q.depositPaidDate ? todayIso() : q.depositPaidDate }))} />
+              </label>
+              <label>Paid on<input type="date" value={quote.depositPaidDate} onChange={(e) => edit((q) => ({ ...q, depositPaidDate: e.target.value }))} /></label>
+            </div>
+            <div className="status-foot">
+              <span className={'dep dep-' + deposit.state}>
+                {DEPOSIT_LABEL[deposit.state]}: required {formatThb(deposit.required)} · paid {formatThb(deposit.paid)}
+                {deposit.state === 'partial' ? ' · still ' + formatThb(deposit.shortfall) : ''}
+              </span>
+              <span className="row">
+                <label className="inline check"><input type="checkbox" checked={quote.closed} onChange={(e) => edit((q) => ({ ...q, closed: e.target.checked }))} /> Closed</label>
+                <button type="button" onClick={() => void startRevision()} disabled={!quote.quoteNumber.trim()}>New revision</button>
+              </span>
             </div>
           </section>
 

@@ -1,5 +1,6 @@
 import { calculateTotals } from '../domain/calculate'
 import { formatThb } from '../domain/money'
+import { revisionLabel, STATUS_LABEL } from '../domain/status'
 import type { Quote } from '../domain/types'
 
 interface Props {
@@ -23,7 +24,7 @@ export function DraftsPanel({ drafts, currentId, onOpen, onDuplicate, onDelete }
         {drafts.map((d) => (
           <li key={d.id} className={d.id === currentId ? 'current' : ''}>
             <div>
-              <strong>{d.quoteNumber || 'No number'}</strong> · {d.client.name || 'No client'}
+              <strong>{d.quoteNumber || 'No number'}</strong> <span className="chip rev">{revisionLabel(d.revision)}</span> <span className={'chip st-' + d.status}>{STATUS_LABEL[d.status]}</span> · {d.client.name || 'No client'}
               <div className="muted">
                 {formatThb(calculateTotals(d).netTotal)} THB · edited {new Date(d.updatedAt).toLocaleString()}
               </div>

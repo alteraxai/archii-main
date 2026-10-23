@@ -38,6 +38,8 @@ export interface QuoteItem {
   regularUsd?: number
   /** Availability on the shop page when it was imported, for example "In stock". Not printed on the PDF. */
   stock?: string
+  /** ISO date this item was marked as ordered from the shop (set on the Today page). */
+  orderedOn?: string
 }
 
 /** What a new quote starts with for payment and signature: set once, reused for every new quote. */
@@ -77,6 +79,9 @@ export interface Signatory {
   signatureAuto?: boolean
 }
 
+/** Where a quote stands. Set by hand; nothing changes it automatically. */
+export type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'rejected' | 'revised'
+
 export interface Quote {
   id: string
   /** Entered manually, for example AS-2026-006. No revision suffix is shown on the quote. */
@@ -95,6 +100,17 @@ export interface Quote {
   companySignatory: Signatory
   createdAt: string
   updatedAt: string
+  status: QuoteStatus
+  /** 0 for the first version, then 1, 2, ... (shown as R1, R2). The quote number stays the same. Not printed on the PDF. */
+  revision: number
+  /** THB received so far toward the deposit. */
+  depositPaid: number
+  /** ISO date the deposit was received, or an empty string. */
+  depositPaidDate: string
+  /** True once the quote is finished or abandoned. */
+  closed: boolean
+  /** ISO date the quote was first marked Accepted, or an empty string. Kept when a later revision replaces it. */
+  acceptedOn: string
 }
 
 export interface LineResult {

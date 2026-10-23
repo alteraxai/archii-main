@@ -2,6 +2,12 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { DEMO_HUBS, DEMO_MARKERS } from '../demo/demoMap'
 import { DEMO_ALERTS, DEMO_CONTAINERS, DEMO_CUTOFF, DEMO_ORDERS, DEMO_TODAY } from '../demo/demoTracking'
 import { DetailPanel, type DetailTab } from './DetailPanel'
+import { browserQuotes } from '../storage/browserRepository'
+import { announceQuotesChanged, requestOpenQuote } from '../storage/handoff'
+import { todayIso } from '../data/factory'
+import type { Quote } from '../domain/types'
+import { ListTabs, ToOrderPanel, type ListTab } from './ToOrderPanel'
+import { setOrdered, toOrderCounts, toOrderProjects, type ToOrderItem, type ToOrderProject } from './toOrder'
 import { Pipeline } from './Pipeline'
 import { SummaryTiles } from './SummaryTiles'
 import { TrackingList } from './TrackingList'
@@ -31,6 +37,26 @@ export function TodayPage() {
   const [picked, setPicked] = useState<string | null | undefined>(undefined)
   const [tab, setTab] = useState<DetailTab>('overview')
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
+  const [listTab, setListTab] = useState<ListTab>('tracking')
+
+  // Real quotes from this browser: Accepted ones with the deposit paid are what is left to order.
+  const [quotes, setQuotes] = useState<Quote[] | null>(null)
+  useEffect(() => {
+    let on = true
+    void browserQuotes.list().then((list) => { if (on) setQuotes(list) })
+    return () => { on = false }
+  }, [])
+  const projects = useMemo(() => toOrderProjects(quotes ?? []), [quotes])
+  const toOrderTotal = toOrderCounts(projects).items
+  const mark = async (project: ToOrderProject, item: ToOrderItem, ordered: boolean) => {
+    const source = quotes?.find((q) => q.id === project.quoteId)
+    if (!source) return
+    const next = setOrdered(source, item.id, ordered, todayIso())
+    setQuotes((list) => (list ?? []).map((q) => (q.id === next.id ? next : q)))
+    await browserQuotes.save(next)
+    announceQuotesChanged(next.id)
+  }
+  const tabs = <ListTabs tab={listTab} onTab={setListTab} toOrder={toOrderTotal} />
 
   const inThisView = ships.filter((s) => inView(s, view))
   const selected = picked === null ? null : ships.find((s) => s.id === (picked ?? inThisView[0]?.id)) ?? null
@@ -68,7 +94,11 @@ export function TodayPage() {
       <SummaryTiles tiles={tiles} />
 
       <div className="ws-row">
+        {listTab === 'toorder' ? (
+          <ToOrderPanel projects={projects} tabs={tabs} loaded={quotes !== null} onMark={(pr, it, on) => void mark(pr, it, on)} onOpenQuote={requestOpenQuote} />
+        ) : (
         <TrackingList
+          tabs={tabs}
           groups={groups}
           total={inThisView.length}
           unit={view === 'us' ? 'packages' : 'containers'}
@@ -86,6 +116,7 @@ export function TodayPage() {
           }}
           usNote={view === 'us' ? null : { text: `${usCount} packages still in the USA`, onZoom: () => changeView('us') }}
         />
+        )}
 
         <div className="card ws-map">
           <Suspense fallback={<div className="lm-wait">Loading map…</div>}>

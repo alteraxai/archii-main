@@ -26,7 +26,7 @@ export default function Shell() {
   return (
     <div className="sh-root">
       <nav className="sh-rail" aria-label="Main">
-        <span className="sh-logo" aria-hidden="true">A</span>
+        <span className="sh-logo" title="ARCHII Dashboard" aria-hidden="true">A</span>
         {ROUTES.map((r) => (
           <button
             key={r.id}

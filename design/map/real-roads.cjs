@@ -31,11 +31,8 @@ function loadRoads(file) {
       } else if (p.type === 'Major Highway') {
         minor.push(line);
         graphLines.push(line);
-      } else if (p.type === 'Secondary Highway' && p.scalerank <= 7) {
-        minor.push(line);
-      } else if (p.type === 'Beltway' && p.level === 'Interstate') {
-        minor.push(line);
       }
+      // secondary highways and beltways are left out on purpose: they made the map too busy
     }
   }
 

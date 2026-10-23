@@ -66,6 +66,54 @@ export function newQuote(): Quote {
     companySignatory: { name: 'Authorized Signatory', role: 'ARCHII' },
     createdAt: now,
     updatedAt: now,
+    status: 'draft',
+    revision: 0,
+    depositPaid: 0,
+    depositPaidDate: '',
+    closed: false,
+    acceptedOn: '',
+  }
+}
+
+/** A copy of a quote as a fresh draft: new ids, today's dates, no number, nothing paid. */
+export function cloneAsNew(q: Quote): Quote {
+  const now = new Date().toISOString()
+  const issueDate = todayIso()
+  return {
+    ...q,
+    id: uid(),
+    quoteNumber: '',
+    issueDate,
+    expiryDate: addDays(issueDate, 30),
+    items: q.items.map((i) => ({ ...i, id: uid(), orderedOn: undefined })),
+    terms: q.terms.map((t) => ({ ...t, id: uid(), bullets: [...t.bullets] })),
+    createdAt: now,
+    updatedAt: now,
+    status: 'draft',
+    revision: 0,
+    depositPaid: 0,
+    depositPaidDate: '',
+    closed: false,
+    acceptedOn: '',
+  }
+}
+
+/**
+ * A new revision of a quote: same quote number, revision + 1, a fresh draft. The deposit already received stays,
+ * because it belongs to the order, and so do the items already marked as ordered. The version it came from is returned marked Revised.
+ */
+export function reviseQuote(q: Quote): { old: Quote; next: Quote } {
+  const copy = cloneAsNew(q)
+  return {
+    old: { ...q, status: 'revised' },
+    next: {
+      ...copy,
+      items: copy.items.map((it, i) => ({ ...it, orderedOn: q.items[i]?.orderedOn })),
+      quoteNumber: q.quoteNumber,
+      revision: q.revision + 1,
+      depositPaid: q.depositPaid,
+      depositPaidDate: q.depositPaidDate,
+    },
   }
 }
 
