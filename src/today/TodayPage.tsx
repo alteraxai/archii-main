@@ -1,13 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { DEMO_HUBS, DEMO_MARKERS } from '../demo/demoMap'
 import { DEMO_ALERTS, DEMO_CONTAINERS, DEMO_CUTOFF, DEMO_ORDERS, DEMO_TODAY } from '../demo/demoTracking'
-import { DetailPanel, type DetailTab } from './DetailPanel'
+import { DetailEmpty, DetailPanel, type DetailTab } from './DetailPanel'
 import { browserQuotes } from '../storage/browserRepository'
-import { announceQuotesChanged, requestOpenQuote } from '../storage/handoff'
-import { todayIso } from '../data/factory'
 import type { Quote } from '../domain/types'
-import { ListTabs, ToOrderPanel, type ListTab } from './ToOrderPanel'
-import { setOrdered, toOrderCounts, toOrderProjects, type ToOrderItem, type ToOrderProject } from './toOrder'
+import { Chain, ExtrasMenu, ForecastBar } from './ExtrasUi'
+import { useExtras } from './useExtras'
+import { addDaysIso, markerCounts, markerPressure, projectMarkers, receivedThisMonth } from './extras'
+import { orderCases, toOrderCounts, toOrderProjects } from '../orders/orders'
 import { Pipeline } from './Pipeline'
 import { SummaryTiles } from './SummaryTiles'
 import { TrackingList } from './TrackingList'
@@ -30,6 +30,17 @@ export function TodayPage() {
   const tiles = useMemo(() => summaryTiles(DEMO_ORDERS, DEMO_ALERTS, today, DEMO_CUTOFF), [today])
   const stages = useMemo(() => pipeline(DEMO_ORDERS), [])
 
+  // Optional extras (View menu). With all of them off the page is the original one.
+  const [extras, setExtras] = useExtras()
+  const [forecastDays, setForecastDays] = useState(0)
+  const days = extras.forecast ? forecastDays : 0
+  const packageCounts = useMemo(() => markerCounts(ships), [ships])
+  const pressure = useMemo(() => markerPressure(ships, today), [ships, today])
+  const markers = useMemo(() => (days > 0 ? projectMarkers(DEMO_MARKERS, ships, today, addDaysIso(today, days)) : DEMO_MARKERS), [days, ships, today])
+  const received = receivedThisMonth(DEMO_ORDERS, today)
+  const counter = extras.counter ? `${received} pieces received this month` : undefined
+  const cutoffDays = Math.round((Date.UTC(+DEMO_CUTOFF.slice(0, 4), +DEMO_CUTOFF.slice(5, 7) - 1, +DEMO_CUTOFF.slice(8, 10)) - Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10))) / 86400000)
+
   const [view, setView] = useState<MapView>('us')
   const [filter, setFilter] = useState<ShipFilter>('all')
   const [query, setQuery] = useState('')
@@ -37,7 +48,6 @@ export function TodayPage() {
   const [picked, setPicked] = useState<string | null | undefined>(undefined)
   const [tab, setTab] = useState<DetailTab>('overview')
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
-  const [listTab, setListTab] = useState<ListTab>('tracking')
 
   // Real quotes from this browser: Accepted ones with the deposit paid are what is left to order.
   const [quotes, setQuotes] = useState<Quote[] | null>(null)
@@ -48,15 +58,21 @@ export function TodayPage() {
   }, [])
   const projects = useMemo(() => toOrderProjects(quotes ?? []), [quotes])
   const toOrderTotal = toOrderCounts(projects).items
-  const mark = async (project: ToOrderProject, item: ToOrderItem, ordered: boolean) => {
-    const source = quotes?.find((q) => q.id === project.quoteId)
-    if (!source) return
-    const next = setOrdered(source, item.id, ordered, todayIso())
-    setQuotes((list) => (list ?? []).map((q) => (q.id === next.id ? next : q)))
-    await browserQuotes.save(next)
-    announceQuotesChanged(next.id)
-  }
-  const tabs = <ListTabs tab={listTab} onTab={setListTab} toOrder={toOrderTotal} />
+  const toOrderQuotes = toOrderCounts(projects).quotes
+  // "To order" is the second tile; pressing it opens the To order page
+  const waiting = orderCases(quotes ?? []).filter((c) => c.stage === 'sign' || c.stage === 'deposit').length
+  const allTiles = [
+    tiles[0],
+    {
+      icon: 'receipt' as const,
+      tone: 'gold' as const,
+      label: 'To order',
+      sub: toOrderTotal > 0 ? `from ${toOrderQuotes} ${toOrderQuotes === 1 ? 'quote' : 'quotes'}` : waiting > 0 ? `${waiting} ${waiting === 1 ? 'quote needs' : 'quotes need'} signing or deposit` : 'signed and deposit paid',
+      value: String(toOrderTotal),
+      onClick: () => { window.location.hash = '#/toorder' },
+    },
+    ...tiles.slice(1),
+  ]
 
   const inThisView = ships.filter((s) => inView(s, view))
   const selected = picked === null ? null : ships.find((s) => s.id === (picked ?? inThisView[0]?.id)) ?? null
@@ -91,14 +107,10 @@ export function TodayPage() {
 
   return (
     <div className="today">
-      <SummaryTiles tiles={tiles} />
+      <SummaryTiles tiles={allTiles} />
 
       <div className="ws-row">
-        {listTab === 'toorder' ? (
-          <ToOrderPanel projects={projects} tabs={tabs} loaded={quotes !== null} onMark={(pr, it, on) => void mark(pr, it, on)} onOpenQuote={requestOpenQuote} />
-        ) : (
         <TrackingList
-          tabs={tabs}
           groups={groups}
           total={inThisView.length}
           unit={view === 'us' ? 'packages' : 'containers'}
@@ -116,29 +128,39 @@ export function TodayPage() {
           }}
           usNote={view === 'us' ? null : { text: `${usCount} packages still in the USA`, onZoom: () => changeView('us') }}
         />
-        )}
 
         <div className="card ws-map">
           <Suspense fallback={<div className="lm-wait">Loading map…</div>}>
             <LiveMap
               view={view}
               onView={changeView}
-              markers={DEMO_MARKERS}
+              markers={markers}
+              showBadges={extras.badges}
+              panZoom={extras.panzoom}
+              showRings={extras.ring}
+              counts={packageCounts}
+              pressure={pressure}
+              rightExtra={
+                <>
+                  {extras.forecast ? <ForecastBar today={today} days={days} onDays={setForecastDays} cutoffDays={cutoffDays} /> : null}
+                  <ExtrasMenu extras={extras} onChange={setExtras} />
+                </>
+              }
               hubs={DEMO_HUBS}
+              onClear={() => setPicked(null)}
               focusId={selected ? markerIdFor(selected, view) : ''}
               onSelect={(markerId) => {
                 const ship = shipmentForMarker(ships, markerId)
                 if (ship) pick(ship)
               }}
-              onClear={() => setPicked(null)}
-              inset={selected ? DOCK_INSET : 0}
+              inset={DOCK_INSET}
             />
           </Suspense>
-          {selected ? <DetailPanel ship={selected} view={view} today={today} tab={tab} onTab={setTab} /> : null}
+          {selected ? <DetailPanel ship={selected} view={view} today={today} tab={tab} onTab={setTab} /> : <DetailEmpty tab={tab} onTab={setTab} />}
         </div>
       </div>
 
-      <Pipeline stages={stages} />
+      {extras.chain ? <Chain stages={stages} counter={counter} /> : <Pipeline stages={stages} counter={counter} />}
     </div>
   )
 }

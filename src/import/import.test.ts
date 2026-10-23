@@ -230,3 +230,30 @@ describe('address safety', () => {
     }
   })
 })
+
+describe('choices kept for buying later', () => {
+  const base = parseProductHtml(WATERWORKS_HTML, 'https://www.waterworks.com/us_en/aero-wall-mounted-towel-ring')
+  const screen = { prices: [560], options: [], labelled: [{ label: 'Finish', value: 'Nickel' }, { label: 'Fabric', value: ' Dusty Blush ' }, { label: 'Size', value: '' }] }
+
+  it('keeps the page choices with a value, one per line, trimmed', () => {
+    expect(mergeScreenData(base, screen).choices).toEqual([{ label: 'Finish', value: 'Nickel' }, { label: 'Fabric', value: 'Dusty Blush' }])
+    expect(mergeScreenData(base, { prices: [560], options: [] }).choices).toBeUndefined()
+  })
+
+  it('stores them on the quote row, and never replaces them with guesses from the link alone', () => {
+    const imported = mergeScreenData(base, screen)
+    const row = applyImport(newItem(), imported, DEFAULT_PRICING_SETTINGS).item
+    expect(row.options).toEqual(imported.choices)
+    const guess = { ...imported, choices: [{ label: 'Finish', value: 'Guess' }] }
+    expect(applyImport(row, guess, DEFAULT_PRICING_SETTINGS, { onlyEmpty: true }).item.options).toEqual(imported.choices)
+  })
+})
+
+describe('price date', () => {
+  it('records the day a USD price was read, and nothing when there is no USD price', () => {
+    const base = parseProductHtml(WATERWORKS_HTML, 'https://www.waterworks.com/us_en/aero-wall-mounted-towel-ring')
+    expect(applyImport(newItem(), base, DEFAULT_PRICING_SETTINGS).item.pricedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    const gbp = parseProductHtml(SOHO_HTML, 'https://www.sohohome.com/products/avery-bedside-table-bordeaux/78129745')
+    expect(applyImport(newItem(), gbp, DEFAULT_PRICING_SETTINGS).item.pricedOn).toBeUndefined()
+  })
+})

@@ -25,6 +25,8 @@ export interface ImportedProduct {
   method?: 'direct' | 'browser' | 'extension'
   /** Options that looked selected on the page (finish, colour, size), as shown to the shopper. */
   selectedOptions?: string[]
+  /** The page's choices as "Label: value" pairs (Fabric, Finish, Size ...), kept so they can be shown again when buying. */
+  choices?: { label: string; value: string }[]
 }
 
 /** What the browser extension saw on screen, which the page's hidden data may not reflect. */

@@ -2,7 +2,9 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { HubLabel, HubLabels, MapMarker } from '../../domain/tracking'
 import { Icon, type IconName } from '../../shell/Icon'
 import type { MapView } from '../logic'
-import { cssPosition, PACIFIC_ROUTE, pathOf, splitLine, tipPlacement, WORLD_HUBS } from './geometry'
+import { cssPosition, PACIFIC_ROUTE, pathOf, splitLine, tipPlacementIn, WORLD_HUBS } from './geometry'
+import { fitPanZoom, transformOf } from './panZoom'
+import { usePanZoom } from './usePanZoom'
 import type { Label, MapData, Point } from './mapData'
 
 const VIEW_BUTTONS: { id: MapView; label: string; icon: IconName }[] = [
@@ -10,6 +12,9 @@ const VIEW_BUTTONS: { id: MapView; label: string; icon: IconName }[] = [
   { id: 'world', label: 'World', icon: 'ship' },
   { id: 'th', label: 'Thailand', icon: 'home' },
 ]
+
+/** One word for the colour of a marker, shown on its card. */
+const TONE_WORD = { ok: 'On track', me: 'Check', hi: 'Problem' } as const
 
 /** Where the map is centred, as a share of its height, when no marker is selected. */
 const DEFAULT_FOCUS: Record<MapView, number> = { us: 0.4, world: 0.4, th: 0.58 }
@@ -23,10 +28,21 @@ export interface MapSceneProps {
   /** Id of the selected marker, or empty. */
   focusId: string
   onSelect: (markerId: string) => void
-  /** Called when the empty map is clicked. */
-  onClear: () => void
+  /** Called when the empty map is clicked. Today leaves it out, so a click on empty map keeps the selection. */
+  onClear?: () => void
   /** Pixels at the bottom covered by the detail panel; the selection is centred in the space above it. */
   inset: number
+  /** Optional extras (see today/extras.ts). All off by default, which gives the original map. */
+  showBadges?: boolean
+  showRings?: boolean
+  /** Packages under each USA marker, and how full each marker's late ring is (0 to 1). */
+  counts?: Record<string, number>
+  pressure?: Record<string, number>
+  /** Extra controls: in the middle of the top edge, and next to the view buttons. */
+  topCenter?: ReactNode
+  rightExtra?: ReactNode
+  /** Drag to move, scroll or pinch to zoom, with + / - / Fit buttons. Off by default, which gives the original fixed map. */
+  panZoom?: boolean
 }
 
 interface Layers {
@@ -139,7 +155,7 @@ function thLayers(data: MapData, markers: MapMarker[], hubs: HubLabels): Layers 
  * It fills the area it is placed in and slides up or down so the selected marker sits in the part that is not
  * covered by the detail panel.
  */
-export function MapScene({ data, view, onView, markers, hubs, focusId, onSelect, onClear, inset }: MapSceneProps) {
+export function MapScene({ data, view, onView, markers, hubs, focusId, onSelect, onClear, inset, showBadges = false, showRings = false, counts = {}, pressure = {}, topCenter, rightExtra, panZoom = false }: MapSceneProps) {
   const own = markers.filter((m) => m.view === view)
   const layers = view === 'us' ? usLayers(data, own, hubs) : view === 'th' ? thLayers(data, own, hubs) : worldLayers(data, own, hubs)
   const { W, H } = layers
@@ -149,11 +165,20 @@ export function MapScene({ data, view, onView, markers, hubs, focusId, onSelect,
     return { marker: m, pos: cssPosition(p, W, H, m.dx, m.dy), xShare: p[0] / W, yShare: p[1] / H }
   })
   const focus = placed.find((p) => p.marker.id === focusId)
-  const stageVars = { '--ar': W / H, '--fy': (focus ? focus.yShare : DEFAULT_FOCUS[view]).toFixed(3) } as CSSProperties
+  const { pz, frame, smooth, dragging, attachFrame, stageHandlers, zoomIn, zoomOut, fit } = usePanZoom({
+    enabled: panZoom, ar: W / H, inset, focus: focus ? { x: focus.xShare, y: focus.yShare } : null, focusKey: focusId, viewKey: view, defaultFy: DEFAULT_FOCUS[view],
+  })
+  // where the clicked marker's card opens: judged from where the marker really is in the visible frame
+  let tipSide = 'tip-r'
+  if (focus && frame) {
+    const at = panZoom ? pz : fitPanZoom(frame, W / H, inset, focus.yShare)
+    tipSide = tipPlacementIn(frame, at.tx + focus.xShare * frame.w * at.z, at.ty + focus.yShare * (frame.w / (W / H)) * at.z)
+  }
+  const stageVars = { '--ar': W / H, '--fy': (focus ? focus.yShare : DEFAULT_FOCUS[view]).toFixed(3), '--z': pz.z.toFixed(4) } as CSSProperties
 
   return (
     <div className="lm" style={{ '--inset': `${inset}px` } as CSSProperties}>
-      <div className="lm-frame">
+      <div className="lm-frame" ref={attachFrame}>
         <div className="lm-over lm-over-left">
           <div className="lm-chipbar">
             <span className="lm-key"><span className="lm-sw lm-sw-ok" />Moving</span>
@@ -161,7 +186,9 @@ export function MapScene({ data, view, onView, markers, hubs, focusId, onSelect,
             <span className="lm-key"><span className="lm-sw lm-sw-hi" />Problem</span>
           </div>
         </div>
+        {topCenter ? <div className="lm-over lm-over-mid">{topCenter}</div> : null}
         <div className="lm-over lm-over-right">
+          {rightExtra}
           {VIEW_BUTTONS.filter((b) => b.id !== view).map((b) => (
             <button key={b.id} type="button" className="btn" onClick={() => onView(b.id)}>
               <Icon name={b.icon} size={16} />
@@ -170,7 +197,23 @@ export function MapScene({ data, view, onView, markers, hubs, focusId, onSelect,
           ))}
         </div>
 
-        <div key={view} className={'lm-stage ' + (view === 'world' ? 'lm-zoom-out' : 'lm-zoom-in')} style={stageVars} role="presentation" onClick={onClear}>
+        {panZoom ? (
+          <div className="lm-over lm-zoombar">
+            <button type="button" className="btn" aria-label="Zoom in" title="Zoom in" onClick={() => zoomIn()}>+</button>
+            <button type="button" className="btn" aria-label="Zoom out" title="Zoom out" onClick={() => zoomOut()}>−</button>
+            <button type="button" className="btn" aria-label="Fit the whole map" title="Fit the whole map" onClick={() => fit()}><Icon name="fit" size={18} /></button>
+          </div>
+        ) : null}
+
+        <div
+          key={view}
+          className={'lm-stage ' + (view === 'world' ? 'lm-zoom-out' : 'lm-zoom-in') + (panZoom ? ' lm-pz' : '') + (dragging ? ' lm-drag' : '')}
+          style={stageVars}
+          role="presentation"
+          onClick={onClear}
+          {...(panZoom ? stageHandlers : {})}
+        >
+          <div className={panZoom ? 'lm-pan' + (smooth ? ' lm-smooth' : '') : 'lm-pan-off'} style={panZoom ? { transform: transformOf(pz) } : undefined}>
           <svg className="lm-svg" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
             <rect className="lm-water" x="0" y="0" width={W} height={H} />
             {layers.svg}
@@ -187,7 +230,10 @@ export function MapScene({ data, view, onView, markers, hubs, focusId, onSelect,
               ) : null}
             </div>
           ))}
-          {placed.map(({ marker: m, pos }) => (
+          {placed.map(({ marker: m, pos }) => {
+            const ring = showRings ? pressure[m.id] ?? 0 : 0
+            const count = showBadges ? counts[m.id] ?? 0 : 0
+            return (
             <button
               key={m.id}
               type="button"
@@ -201,14 +247,32 @@ export function MapScene({ data, view, onView, markers, hubs, focusId, onSelect,
               }}
             >
               <Icon name={m.icon} size={18} />
+              {ring > 0 ? (
+                <svg className="lm-ring" viewBox="0 0 44 44" aria-hidden="true">
+                  <circle className="lm-ring-track" cx="22" cy="22" r="19" />
+                  <circle className="lm-ring-fill" cx="22" cy="22" r="19" strokeDasharray={`${(ring * 119.4).toFixed(1)} 119.4`} transform="rotate(-90 22 22)" />
+                </svg>
+              ) : null}
+              {count > 1 ? <span className="lm-badge">×{count}</span> : null}
             </button>
-          ))}
+            )
+          })}
           {focus ? (
-            <div className={'lm-tip ' + tipPlacement(focus.xShare, focus.yShare)} style={focus.pos} role="status" onClick={(e) => e.stopPropagation()}>
-              <span className="lm-tip-head">{focus.marker.status} <span className="muted">•</span> {focus.marker.when}</span>
-              <span className="lm-tip-item">{focus.marker.item}</span>
+            <div key={focus.marker.id} className={'lm-tip ' + tipSide} style={focus.pos} role="status" onClick={(e) => e.stopPropagation()}>
+              <div className={'lm-card lm-card-' + focus.marker.tone}>
+                <div className="lm-card-top">
+                  <span className="lm-card-label">{focus.marker.status}</span>
+                  <span className="lm-card-icon"><Icon name={focus.marker.icon} size={16} /></span>
+                </div>
+                <div className="lm-card-big">
+                  <span className="lm-card-when">{focus.marker.when}</span>
+                  <span className="lm-card-chip">{TONE_WORD[focus.marker.tone]}</span>
+                </div>
+                <p className="lm-card-item">{focus.marker.item}</p>
+              </div>
             </div>
           ) : null}
+          </div>
         </div>
       </div>
     </div>

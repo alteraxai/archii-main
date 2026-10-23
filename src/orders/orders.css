@@ -1,0 +1,75 @@
+/* The To order page. It sits inside the .today wrapper, so buttons, chips, cards and colours come from today.css. */
+.to-page {
+  /* three columns: the quotes, the preview of the quote (or of the signed copy), and the three steps */
+  .to-layout { display: grid; grid-template-columns: minmax(220px, 270px) minmax(300px, 1fr) minmax(420px, 1.25fr); grid-template-areas: 'pick prev work'; gap: 12px; align-items: start; }
+  .to-picker { grid-area: pick; }
+  .to-preview { grid-area: prev; }
+  .to-work { grid-area: work; }
+  @media (max-width: 1300px) { .to-layout { grid-template-columns: minmax(220px, 270px) minmax(0, 1fr); grid-template-areas: 'pick work' 'pick prev'; } }
+  @media (max-width: 900px) { .to-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'pick' 'work' 'prev'; } }
+  .to-picker { padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; position: sticky; top: 12px; max-height: calc(100vh - 90px); }
+  .to-picker-list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; }
+  .to-case { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface2); text-align: left; cursor: pointer; }
+  .to-case:hover { border-color: var(--muted); }
+  .to-case-on { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+  .to-work { padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 14px; min-height: 420px; }
+  .to-blank { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; min-height: 360px; }
+  .to-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; min-height: 32px; }
+  .to-title .muted { font-size: 14px; }
+  .to-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .to-title h2 { font-size: 20px; font-weight: 700; }
+  .to-notice { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--in-bg); color: var(--in); font-size: 13px; }
+  .to-notice .link { border: 0; background: none; color: inherit; cursor: pointer; font-size: 16px; }
+
+  .to-step { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface2); }
+  .to-step-done { border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+  .to-step-locked { opacity: 0.55; }
+  .to-step-no { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); font-size: 13px; font-weight: 700; color: var(--muted); }
+  .to-step-done .to-step-no { background: var(--ok); border-color: var(--ok); color: var(--sh-bg); }
+  .to-step-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .to-field { gap: 10px; align-items: flex-end; }
+  .to-field label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+  .to-field input, .to-orderno { min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; }
+  .to-field input[type='text'] { width: 150px; }
+  .to-orderno { width: 230px; max-width: 100%; }
+  .to-ask { gap: 8px; margin-top: 4px; }
+  .to-quick { gap: 8px; }
+  .to-quick-btn { flex-direction: column; align-items: flex-start; gap: 0; min-height: 46px; padding: 6px 14px; }
+  .to-quick-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .to-quick-amount { font-size: 15px; font-weight: 700; }
+  .to-primary { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+  .to-primary:hover { filter: brightness(1.08); }
+  a.btn { text-decoration: none; }
+  .to-nolink { opacity: 0.5; cursor: not-allowed; }
+  .to-actions { display: inline-flex; gap: 8px; align-items: center; }
+  .to-step-wide .to-item { grid-template-columns: 52px minmax(0, 1fr) auto auto; }
+  .to-preview { position: sticky; top: calc(var(--sh-top) + 12px); height: calc(100vh - var(--sh-top) - 24px); min-height: 420px; display: flex; flex-direction: column; overflow: hidden; }
+  @media (max-width: 1300px) { .to-preview { position: static; height: 80vh; } }
+  /* same height and type as the title of the steps column, so both headings line up */
+  .to-preview-bar { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+  .to-preview-title { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; }
+  .to-preview-title h2 { font-size: 20px; font-weight: 700; white-space: nowrap; }
+  .to-preview-title .ellipsis { font-size: 14px; }
+  .to-preview-frame { flex: 1; width: 100%; border: 0; background: #fff; }
+  .to-preview-image { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: #fff; overflow: auto; }
+  .to-preview-image img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .to-preview-empty { margin: 0; padding: 24px; font-size: 13px; }
+  .to-warn { display: flex; align-items: flex-start; gap: 6px; padding: 6px 10px; border-radius: 8px; background: var(--me-bg); color: var(--me); font-size: 12px; font-weight: 600; }
+  .to-dep-done { gap: 12px; font-size: 13px; }
+  .to-pct { margin: 0 2px; }
+  .to-big { min-height: 46px; padding: 0 22px; font-size: 15px; border-radius: 12px; }
+  .to-all-done { gap: 12px; justify-content: space-between; }
+  .to-wait { align-self: flex-start; margin-top: 2px; }
+  /* ordered items stay in the list, greyed, below the ones still to order */
+  .to-item-done { opacity: 0.5; filter: grayscale(1); transition: opacity 0.2s; }
+  .to-item-done:hover { opacity: 0.8; }
+  .to-item { animation: toIn 0.3s ease-out; }
+  .to-item-link { cursor: pointer; }
+  .to-item-link:hover { border-color: var(--gold); }
+  .to-qty { font-size: 13px; }
+  .to-qty .num { font-size: 15px; margin-left: 4px; }
+  .to-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0 2px; font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0.04em; text-transform: uppercase; }
+  .to-divider::after { content: ''; flex: 1; border-top: 1px dashed var(--line); }
+}
+
+@keyframes toIn { from { opacity: 0; transform: translateY(-6px); } }

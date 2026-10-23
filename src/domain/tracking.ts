@@ -102,6 +102,8 @@ export interface ContainerRecord {
   progress: number
   etaText: string
   etaDate: string
+  /** Day the container sails from Portland, while it is still loading. */
+  sailDate?: string
   mapId: string
   mapThId?: string
   what: string
@@ -116,7 +118,7 @@ export interface ContainerRecord {
 }
 
 /** Icons used for a marker on the live map. */
-export type MarkerIcon = 'truck' | 'calendar' | 'pause' | 'alert' | 'ship' | 'container'
+export type MarkerIcon = 'truck' | 'calendar' | 'pause' | 'alert' | 'ship' | 'container' | 'warehouse'
 
 /** One marker on the live map: where a shipment is along its route, and what to say about it. */
 export interface MapMarker {

@@ -21,3 +21,9 @@ export async function fileToResizedDataUrl(file: File, maxSide = 480): Promise<s
   if (!file.type.startsWith('image/')) throw new Error('Please choose an image file.')
   return resizeImageBlob(file, maxSide)
 }
+
+/** A small picture (a JPEG data URL, about 6 KB) of a photo kept in a quote, for the panel the extension shows on shop pages. */
+export async function thumbnailOf(dataUrl: string, maxSide = 150): Promise<string> {
+  const blob = await (await fetch(dataUrl)).blob()
+  return resizeImageBlob(blob, maxSide)
+}

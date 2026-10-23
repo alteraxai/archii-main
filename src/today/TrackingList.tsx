@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { Icon, type IconName } from '../shell/Icon'
 import { JourneyBar } from './JourneyBar'
 import { Picture } from './Pictures'
@@ -29,18 +28,15 @@ interface Props {
   onPick: (id: string) => void
   /** Shown in the World and Thailand views: how many packages are still in the USA. */
   usNote: { text: string; onZoom: () => void } | null
-  /** The Tracking | To order switch, drawn under the title. */
-  tabs?: ReactNode
 }
 
-export function TrackingList({ groups, total, unit, counts, filter, onFilter, query, onQuery, collapsed, onToggle, selectedId, onPick, usNote, tabs }: Props) {
+export function TrackingList({ groups, total, unit, counts, filter, onFilter, query, onQuery, collapsed, onToggle, selectedId, onPick, usNote }: Props) {
   return (
     <section className="card trk-panel">
       <div className="trk-title">
         <h2>Tracking list</h2>
         <span className="chip c-muted"><Icon name="box" size={14} />{total} {unit}</span>
       </div>
-      {tabs}
 
       <div className="searchbox">
         <label htmlFor="trk-search" className="sr-only">Search shipments</label>

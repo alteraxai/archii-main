@@ -9,14 +9,18 @@ const dist = (a, b) => {
   return Math.hypot(dx, a[1] - b[1]) * 111; // km
 };
 
+// The interstates the trucks use or the map labels stay clear; every other primary interstate is drawn very faint.
+const CORRIDORS = new Set(['5', '10', '15', '20', '25', '35', '40', '55', '65', '70', '75', '80', '84', '90', '94', '95']);
+
 function lonLatInView(p) {
   return p[0] > -130 && p[0] < -62 && p[1] > 21 && p[1] < 52;
 }
 
 function loadRoads(file) {
   const g = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const interstates = []; // { name, line }
-  const minor = []; // lines
+  const interstates = []; // { name, line }: every interstate, for finding shield spots
+  const main = []; // corridor interstates: drawn clear
+  const minor = []; // other primary interstates: drawn very faint
   const graphLines = [];
   for (const f of g.features) {
     const p = f.properties;
@@ -26,13 +30,15 @@ function loadRoads(file) {
       if (!line.some(lonLatInView)) continue;
       if (p.featurecla === 'Ferry Route' || p.type === 'Ferry Route') continue;
       if (p.type === 'Major Highway' && p.level === 'Interstate') {
-        interstates.push({ name: String(p.name), line });
+        const name = String(p.name);
+        interstates.push({ name, line });
         graphLines.push(line);
+        if (CORRIDORS.has(name)) main.push(line);
+        else if (/^[0-9]{1,2}$/.test(name)) minor.push(line); // three-digit loops and spurs are left out
       } else if (p.type === 'Major Highway') {
-        minor.push(line);
-        graphLines.push(line);
+        graphLines.push(line); // used only to follow roads with the truck routes, not drawn
       }
-      // secondary highways and beltways are left out on purpose: they made the map too busy
+      // secondary highways, beltways, US and state highways are not drawn on purpose: they made the map too busy
     }
   }
 
@@ -117,7 +123,7 @@ function loadRoads(file) {
     return best ?? p;
   }
 
-  return { interstates: interstates.map((r) => r.line), minor, snapRoute, onInterstate };
+  return { interstates: main, minor, snapRoute, onInterstate };
 }
 
 module.exports = { loadRoads };

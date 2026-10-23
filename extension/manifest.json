@@ -1,14 +1,35 @@
 {
   "manifest_version": 3,
   "name": "ARCHII Quote Helper",
-  "version": "0.1.0",
-  "description": "Add the product on the page you are viewing to the ARCHII quotation generator.",
+  "version": "0.2.0",
+  "description": "Add the product on the page you are viewing to the ARCHII quotation generator, and see what to choose when you order it.",
   "action": {
     "default_title": "Add this product to ARCHII",
     "default_popup": "popup.html",
     "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
   },
   "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.westelm.com/*",
+        "https://*.potterybarn.com/*",
+        "https://*.crateandbarrel.com/*",
+        "https://*.cb2.com/*",
+        "https://*.rh.com/*",
+        "https://*.rejuvenation.com/*",
+        "https://*.article.com/*",
+        "https://*.arhaus.com/*",
+        "https://*.williams-sonoma.com/*",
+        "https://*.waterworks.com/*",
+        "https://*.sohohome.com/*",
+        "https://*.classicbrass.com/*"
+      ],
+      "js": ["panel.js"],
+      "run_at": "document_idle"
+    }
+  ],
   "permissions": ["activeTab", "scripting", "storage"],
   "host_permissions": ["http://localhost/*", "http://127.0.0.1/*"]
 }

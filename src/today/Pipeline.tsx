@@ -4,12 +4,12 @@ import type { PipeStage } from './logic'
 const ICON_CLASS = { warn: 'k-high', here: 'k-gold', todo: 'k-muted' } as const
 
 /** "Where everything is": how many pieces are at each of the 8 steps, with problems in red at the step where they happen. */
-export function Pipeline({ stages }: { stages: PipeStage[] }) {
+export function Pipeline({ stages, counter }: { stages: PipeStage[]; counter?: string }) {
   return (
     <section className="card pipe">
       <div className="row between baseline">
         <h2 className="h2">Where everything is</h2>
-        <span className="muted small">pieces at each step · red = problem</span>
+        <span className="muted small">{counter ? <span className="strong">{counter} · </span> : null}pieces at each step · red = problem</span>
       </div>
       <div className="pipe-scroll">
         <div className="pipe-grid">

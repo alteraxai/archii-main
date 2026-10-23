@@ -51,3 +51,12 @@ Always check: finish, price and size. The popup and the inbox list anything it w
 - Tested in real Chrome on a fixture product page (price, finish, photo and inbox all worked) and on the live SOHO and Classic Brass pages.
 - **Not yet tested on the live pages of RH, CB2, Rejuvenation, West Elm, Pottery Barn, Crate & Barrel, Article, Arhaus, Williams-Sonoma and Waterworks.** These shops block automated test browsers, so they have to be tried in a normal browser. Expect to adjust how price and finish are read for some of them.
 - Not yet available: a shared inbox for the team, login, installing from the Chrome Web Store.
+
+## Ordering panel (version 0.2)
+
+When you press **Buy** next to an item on the app's **To order** page, the shop page opens with a small panel in the top-right corner (about 320 px wide). It shows the item's **photo with the quantity on it** (a gold ×4 badge), the name, the quote number, **each choice to make** (finish, fabric, size), the shop price and the day it was read. Type the shop's order number (optional) and press **I ordered it**: the app marks the item as ordered. The **–** button shrinks the panel to a small gold tab ("ARCHII · ×4") and the **×** closes it.
+
+- It appears only on the supported shops (West Elm, Pottery Barn, Crate & Barrel, CB2, RH, Rejuvenation, Article, Arhaus, Williams-Sonoma, Waterworks, SOHO, Classic Brass), and only for pages opened with the Buy button. The panel's text comes from the app on your computer, never from the shop, and the part of the address after `#` is not sent to the shop.
+- It needs the app running (`npm run dev`), like the Add button.
+- After updating the extension files, open `chrome://extensions` and press the reload arrow on **ARCHII Quote Helper** (the new version asks for a background worker and the shop list above).
+- Items captured before this version only have their finish and size as text; the panel shows those. Capture the product again to save every choice the page showed.

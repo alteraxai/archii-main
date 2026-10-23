@@ -1,3 +1,4 @@
+import { todayIso } from '../data/factory'
 import { roundUpTo } from '../domain/money'
 import { calculateSuggestedPrice } from '../domain/pricing'
 import type { PricingInputs, PricingSettings, QuoteItem } from '../domain/types'
@@ -24,6 +25,7 @@ export function applyImport(
   if (imp.finish && canSet(item.finish)) next.finish = imp.finish
   if (imp.spec && canSet(item.spec)) next.spec = imp.spec
   if (imp.imageDataUrl && canSet(item.imageDataUrl)) next.imageDataUrl = imp.imageDataUrl
+  if (imp.choices?.length && (!opts.onlyEmpty || !item.options?.length)) next.options = imp.choices
   if (imp.stock) next.stock = imp.stock
   if (imp.priceCurrency === 'USD' && imp.regularPrice) next.regularUsd = imp.regularPrice
 
@@ -31,6 +33,7 @@ export function applyImport(
   if (imp.priceAmount !== undefined) {
     if (imp.priceCurrency === 'USD') {
       pricing.retailUsd = imp.priceAmount
+      next.pricedOn = todayIso()
       // A price read from the screen already reflects the finish the shopper chose.
       if (imp.method !== 'extension') {
         notes.push('The page shows the price of the finish it opens with. Check it matches the finish you are quoting.')

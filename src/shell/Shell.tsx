@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import { ComingSoon } from './ComingSoon'
 import { Icon } from './Icon'
 import { TodayPage } from '../today/TodayPage'
+import { ToOrderPage } from '../orders/ToOrderPage'
 import { ROUTES } from './routes'
 import { useRoute } from './useRoute'
 import { useTheme } from './useTheme'
@@ -62,7 +63,8 @@ export default function Shell() {
             </div>
           ) : null}
           {route === 'today' ? <TodayPage /> : null}
-          {route !== 'quotes' && route !== 'today' ? <ComingSoon page={page} /> : null}
+          {route === 'toorder' ? <ToOrderPage /> : null}
+          {route !== 'quotes' && route !== 'today' && route !== 'toorder' ? <ComingSoon page={page} /> : null}
         </div>
       </div>
     </div>

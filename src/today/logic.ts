@@ -76,6 +76,8 @@ export interface Shipment {
   service: string
   etaText: string
   etaDate?: string
+  /** Containers only: the day it sails, while it is still loading. */
+  sailDate?: string
   etaLabel: string
   note: string
   legText: string
@@ -100,7 +102,7 @@ function containerShipment(c: ContainerRecord): Shipment {
   return {
     id: c.id, kind: 'container', status: c.status, chip: c.chip, tone: c.tone, group: 'moving', progress: c.progress, legIndex: 1,
     fromCity: CITY.PDX, toCity: CITY.BKK, what: c.what, picture: c.items[0]?.picture ?? 'container', vehicle: 'ship',
-    carrier: c.carrier, service: c.service, etaText: c.etaText, etaDate: c.etaDate, etaLabel: 'ETA', note: c.note ?? '',
+    carrier: c.carrier, service: c.service, etaText: c.etaText, etaDate: c.etaDate, sailDate: c.sailDate, etaLabel: 'ETA', note: c.note ?? '',
     legText: c.progress > 0 ? 'Portland → Bangkok (Laem Chabang)' : 'Loading at Portland · sails Nov 21',
     thaiText: c.progress > 0 ? `Arriving Laem Chabang ${c.etaText} · then customs` : 'Still loading in Portland · sails Nov 21',
     fromWho: 'Portland forwarder', project: c.project, quote: c.quote, items: c.items, events: c.events,
@@ -412,7 +414,16 @@ export function pipeline(orders: VendorOrder[]): PipeStage[] {
 
 // ---------- summary tiles ----------
 
-export interface Tile { icon: IconName; tone: 'high' | 'transit' | 'gold' | 'ok'; label: string; sub: string; value: string }
+export interface Tile {
+  icon: IconName
+  tone: 'high' | 'transit' | 'gold' | 'ok'
+  label: string
+  sub: string
+  value: string
+  /** A tile that can be pressed (it opens something) and whether that something is open now. */
+  onClick?: () => void
+  active?: boolean
+}
 
 function livePieces(orders: VendorOrder[]): { total: number; received: number } {
   let total = 0

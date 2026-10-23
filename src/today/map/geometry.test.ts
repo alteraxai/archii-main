@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DEMO_MARKERS } from '../../demo/demoMap'
-import { cssPosition, PACIFIC_ROUTE, pathOf, splitLine, tipPlacement, WORLD_HUBS } from './geometry'
+import { cssPosition, PACIFIC_ROUTE, pathOf, splitLine, tipPlacementIn, WORLD_HUBS } from './geometry'
 import type { Point } from './mapData'
 
 const line: Point[] = [[0, 0], [10, 0], [10, 10]] // 20 long: 10 across, then 10 down
@@ -49,13 +49,6 @@ describe('map positions', () => {
     expect(pathOf([[1, 2], [3, 4]])).toBe('M1.0 2.0L3.0 4.0')
   })
 
-  it('opens a tooltip inside the map', () => {
-    expect(tipPlacement(0.5, 0.1)).toBe('tip-below')
-    expect(tipPlacement(0.1, 0.5)).toBe('tip-left')
-    expect(tipPlacement(0.9, 0.5)).toBe('tip-right')
-    expect(tipPlacement(0.5, 0.5)).toBe('')
-  })
-
   it('starts the sea route at Portland and ends it at Bangkok', () => {
     expect(PACIFIC_ROUTE[0]).toEqual(WORLD_HUBS.portland)
     expect(PACIFIC_ROUTE[PACIFIC_ROUTE.length - 1]).toEqual(WORLD_HUBS.bangkok)
@@ -70,5 +63,15 @@ describe('demo markers', () => {
 
   it('are all USA markers on a truck route', () => {
     for (const m of DEMO_MARKERS.filter((x) => x.view === 'us')) expect(m.route).toBeDefined()
+  })
+})
+
+describe('tipPlacementIn', () => {
+  const frame = { w: 1000 }
+  it('opens to the right of the marker, flips left near the right edge, and lines up with the top near the top', () => {
+    expect(tipPlacementIn(frame, 300, 300)).toBe('tip-r')
+    expect(tipPlacementIn(frame, 800, 300)).toBe('tip-l')
+    expect(tipPlacementIn(frame, 300, 50)).toBe('tip-r tip-t')
+    expect(tipPlacementIn(frame, 900, 50)).toBe('tip-l tip-t')
   })
 })

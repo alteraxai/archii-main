@@ -123,7 +123,7 @@ export const DEMO_CONTAINERS: ContainerRecord[] = [
     ],
   },
   {
-    id: 'TH-C01', status: 'Loading', chip: 'medium', tone: 'me', progress: 0, etaText: 'Dec 20', etaDate: '2026-12-20', mapId: 'w2',
+    id: 'TH-C01', status: 'Loading', chip: 'medium', tone: 'me', progress: 0, etaText: 'Dec 20', etaDate: '2026-12-20', sailDate: '2026-11-21', mapId: 'w2',
     what: '6 of 18 pieces in', carrier: 'Ocean freight', service: '40 ft container · cutoff Nov 14 · sails Nov 21',
     project: 'Bangkok Living Room + Sukhumvit Residence', quote: 'AS-2026-101/102',
     items: [{ picture: 'pendant', name: 'Pendant Light ×2' }, { picture: 'sconce', name: 'Wall Sconce ×4' }],

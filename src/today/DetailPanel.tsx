@@ -26,6 +26,32 @@ function StopRow({ stop }: { stop: Stop }) {
   )
 }
 
+function Tabs({ tab, onTab }: { tab: DetailTab; onTab: (t: DetailTab) => void }) {
+  return (
+    <div className="tabs" role="tablist">
+      {TABS.map((t) => (
+        <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={'tab' + (tab === t.id ? ' tab-on' : '')} onClick={() => onTab(t.id)}>
+          {t.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** The same panel with nothing selected: the tabs stay, there is just no information until something is clicked. */
+export function DetailEmpty({ tab, onTab }: { tab: DetailTab; onTab: (t: DetailTab) => void }) {
+  return (
+    <section className="detail-dock" aria-label="Details">
+      <Tabs tab={tab} onTab={onTab} />
+      <div className="dock-body detail-empty">
+        <span className="muted"><Icon name="box" size={28} /></span>
+        <span className="strong">Nothing selected</span>
+        <span className="muted small">Click a marker on the map or a card in the list to see its details here.</span>
+      </div>
+    </section>
+  )
+}
+
 interface Props {
   ship: Shipment
   view: MapView
@@ -44,13 +70,7 @@ export function DetailPanel({ ship, view, today, tab, onTab }: Props) {
 
   return (
     <section className="detail-dock" aria-label={`Details of ${ship.id}`}>
-      <div className="tabs" role="tablist">
-        {TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={'tab' + (tab === t.id ? ' tab-on' : '')} onClick={() => onTab(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Tabs tab={tab} onTab={onTab} />
 
       <div className="row detail-head">
         <h2 className="mono detail-id">{ship.id}</h2>

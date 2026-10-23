@@ -38,8 +38,14 @@ export interface QuoteItem {
   regularUsd?: number
   /** Availability on the shop page when it was imported, for example "In stock". Not printed on the PDF. */
   stock?: string
-  /** ISO date this item was marked as ordered from the shop (set on the Today page). */
+  /** The choices that were selected on the shop's page when the product was captured, one per line (Fabric, Finish, Size ...). Shown to you when you buy. */
+  options?: { label: string; value: string }[]
+  /** ISO date the shop price in `pricing.retailUsd` was read from the page. */
+  pricedOn?: string
+  /** ISO date this item was marked as ordered from the shop (set on the To order page). */
   orderedOn?: string
+  /** The shop's own order number, typed in when the item is marked as ordered. Used later to match the confirmation email. */
+  vendorOrderNo?: string
 }
 
 /** What a new quote starts with for payment and signature: set once, reused for every new quote. */
@@ -79,6 +85,15 @@ export interface Signatory {
   signatureAuto?: boolean
 }
 
+/** The quote signed by the customer. The file itself is kept apart from the quote (see storage/signedFiles.ts). */
+export interface SignedCopy {
+  name: string
+  type: string
+  size: number
+  /** ISO date it was uploaded. */
+  uploadedOn: string
+}
+
 /** Where a quote stands. Set by hand; nothing changes it automatically. */
 export type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'rejected' | 'revised'
 
@@ -111,6 +126,8 @@ export interface Quote {
   closed: boolean
   /** ISO date the quote was first marked Accepted, or an empty string. Kept when a later revision replaces it. */
   acceptedOn: string
+  /** Set once the signed copy has been uploaded on the To order page. */
+  signedCopy?: SignedCopy
 }
 
 export interface LineResult {

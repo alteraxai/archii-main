@@ -3,6 +3,7 @@ import type { Plugin } from 'vite'
 import type { InboxSubmission } from '../src/import/types.ts'
 import { downloadImage } from './importProduct.ts'
 import { addToInbox, listInbox, readSubmission, removeFromInbox } from './inbox.ts'
+import { ackEvent, addOrderedEvent, getSession, listEvents, putSessions } from './orders.ts'
 import { importProduct } from './importProduct.ts'
 
 function readBody(req: IncomingMessage, limit: number): Promise<string> {
@@ -57,6 +58,10 @@ function extensionOrigin(req: IncomingMessage): string | undefined {
  *   GET    /api/inbox                           products waiting to be added to a quote
  *   DELETE /api/inbox/<id>                      remove one after adding or dismissing it
  *   GET    /api/ping             (extension)   lets the extension check the app is running
+ *   POST   /api/orders/sessions  (app)         what to choose for each item that can be bought now
+ *   GET    /api/orders/session/<id> (extension) one item's choices, shown on the shop page
+ *   POST   /api/orders/ordered   (extension)   "I ordered it" pressed on the shop page
+ *   GET    /api/orders/events    (app)         those presses, waiting to be applied;  DELETE /api/orders/events/<id> acknowledges one
  * It is open to anything that can reach this server, so it must not be exposed beyond localhost.
  * A real deployment needs login, per-user inboxes, rate limiting and an isolated network.
  */
@@ -80,6 +85,48 @@ export function importApi(): Plugin {
         const ext = extensionOrigin(req)
         if (!ext && !isSameOrigin(req)) return send(res, 403, { ok: false })
         send(res, 200, { ok: true, app: 'archii-quote' }, ext ? { 'Access-Control-Allow-Origin': ext } : {})
+      })
+
+      server.middlewares.use('/api/orders', async (req, res) => {
+        const ext = extensionOrigin(req)
+        const url = new URL(req.url ?? '/', 'http://local')
+        const cors: Record<string, string> = ext
+          ? { 'Access-Control-Allow-Origin': ext, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' }
+          : {}
+        if (req.method === 'OPTIONS') return send(res, ext ? 204 : 403, {}, cors)
+
+        // The extension on a shop page.
+        const one = /^\/session\/([A-Za-z0-9-]{8,64})$/.exec(url.pathname)
+        if (one && req.method === 'GET') {
+          // A request from the extension's background worker carries its chrome-extension address, or none at all; a web page does not get through.
+          if (!ext && !isSameOrigin(req)) return send(res, 403, { ok: false, error: 'Only the ARCHII browser extension can do this.' })
+          const session = getSession(one[1])
+          return session ? send(res, 200, { ok: true, session }, cors) : send(res, 404, { ok: false, error: 'This item is not waiting to be ordered. Open the To order page in the app first.' }, cors)
+        }
+        if (url.pathname === '/ordered' && req.method === 'POST') {
+          if (!ext && !isSameOrigin(req)) return send(res, 403, { ok: false, error: 'Only the ARCHII browser extension can do this.' })
+          try {
+            const { id, orderNo } = JSON.parse(await readBody(req, 5_000)) as { id?: unknown; orderNo?: unknown }
+            const event = typeof id === 'string' ? addOrderedEvent(id, orderNo) : undefined
+            return event ? send(res, 200, { ok: true }, cors) : send(res, 404, { ok: false, error: 'This item is not waiting to be ordered.' }, cors)
+          } catch {
+            return send(res, 400, { ok: false, error: 'The request could not be read.' }, cors)
+          }
+        }
+
+        // The app.
+        if (!isSameOrigin(req)) return send(res, 403, { ok: false, error: 'Not allowed.' })
+        if (url.pathname === '/sessions' && req.method === 'POST') {
+          try {
+            const { items } = JSON.parse(await readBody(req, 2_000_000)) as { items?: unknown }
+            return send(res, 200, { ok: true, saved: putSessions(items) })
+          } catch {
+            return send(res, 400, { ok: false, error: 'The request could not be read.' })
+          }
+        }
+        if (url.pathname === '/events' && req.method === 'GET') return send(res, 200, { ok: true, events: listEvents() })
+        if (req.method === 'DELETE' && url.pathname.startsWith('/events/')) return send(res, 200, { ok: ackEvent(decodeURIComponent(url.pathname.slice('/events/'.length))) })
+        return send(res, 404, { ok: false, error: 'Not found.' })
       })
 
       server.middlewares.use('/api/inbox', async (req, res) => {

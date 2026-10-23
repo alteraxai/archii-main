@@ -59,10 +59,13 @@ export function cssPosition(p: Point, W: number, H: number, dx = 0, dy = 0): { l
   return { left: dx ? `calc(${left} + ${dx}px)` : left, top: dy ? `calc(${top} + ${dy}px)` : top }
 }
 
-/** Where a marker's tooltip opens so it stays inside the map: below near the top, inward near the sides. */
-export function tipPlacement(xShare: number, yShare: number): '' | 'tip-below' | 'tip-left' | 'tip-right' {
-  if (yShare < 0.28) return 'tip-below'
-  if (xShare < 0.2) return 'tip-left'
-  if (xShare > 0.8) return 'tip-right'
-  return ''
+/** Width of a marker's card plus the gap between it and the marker. */
+export const CARD_REACH = 290
+
+/**
+ * Where a marker's card opens, from the marker's place in the visible frame (pixels): to the right of the marker, to the left
+ * when there is no room on the right, and lined up with the marker's top edge when it is close to the top of the frame.
+ */
+export function tipPlacementIn(frame: { w: number }, x: number, y: number): string {
+  return (x > frame.w - CARD_REACH ? 'tip-l' : 'tip-r') + (y < 90 ? ' tip-t' : '')
 }

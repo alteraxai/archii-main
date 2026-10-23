@@ -341,6 +341,8 @@ export function mergeScreenData(product: ImportedProduct, screen: ScreenData | u
   if (screen.options.length > 0) next.selectedOptions = screen.options
   const sizeChoice = (screen.labelled ?? []).find((l) => /^size$/i.test(l.label) && l.value)
   if (sizeChoice && !next.spec) next.spec = sizeChoice.value
+  const choices = (screen.labelled ?? []).filter((l) => l.value).map((l) => ({ label: l.label.trim(), value: l.value.trim() }))
+  if (choices.length > 0) next.choices = choices
   const chosen = (screen.labelled ?? []).filter((l) => l.value && !/^(size|depth|fill)$/i.test(l.label))
   if (!next.finish && chosen.length > 0) {
     // "Finish: Teak" + "Fabric: Night" becomes "Teak / Night fabric". Check it.

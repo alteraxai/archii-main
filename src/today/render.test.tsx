@@ -1,7 +1,7 @@
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { DEMO_ALERTS, DEMO_CONTAINERS, DEMO_CUTOFF, DEMO_ORDERS, DEMO_TODAY } from '../demo/demoTracking'
-import { DetailPanel, type DetailTab } from './DetailPanel'
+import { DetailEmpty, DetailPanel, type DetailTab } from './DetailPanel'
 import { Pipeline } from './Pipeline'
 import { SummaryTiles } from './SummaryTiles'
 import { TrackingList } from './TrackingList'
@@ -106,5 +106,14 @@ describe('Today page renders without errors', () => {
     expect(html).toContain('AS-2026-103')
     expect(html).not.toContain('ARC-00104-P01')
     expect(html).toContain('ARC-00102-P02')
+  })
+})
+
+describe('nothing selected', () => {
+  it('keeps the detail panel and its tabs, with a short note instead of information', () => {
+    const html = renderToString(<DetailEmpty tab="overview" onTab={() => undefined} />)
+    expect(html).toContain('detail-dock')
+    expect(html).toContain('Overview')
+    expect(html).toContain('Nothing selected')
   })
 })

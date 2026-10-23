@@ -85,7 +85,8 @@ export function cloneAsNew(q: Quote): Quote {
     quoteNumber: '',
     issueDate,
     expiryDate: addDays(issueDate, 30),
-    items: q.items.map((i) => ({ ...i, id: uid(), orderedOn: undefined })),
+    items: q.items.map((i) => ({ ...i, id: uid(), orderedOn: undefined, vendorOrderNo: undefined })),
+    signedCopy: undefined,
     terms: q.terms.map((t) => ({ ...t, id: uid(), bullets: [...t.bullets] })),
     createdAt: now,
     updatedAt: now,
@@ -108,7 +109,7 @@ export function reviseQuote(q: Quote): { old: Quote; next: Quote } {
     old: { ...q, status: 'revised' },
     next: {
       ...copy,
-      items: copy.items.map((it, i) => ({ ...it, orderedOn: q.items[i]?.orderedOn })),
+      items: copy.items.map((it, i) => ({ ...it, orderedOn: q.items[i]?.orderedOn, vendorOrderNo: q.items[i]?.vendorOrderNo })),
       quoteNumber: q.quoteNumber,
       revision: q.revision + 1,
       depositPaid: q.depositPaid,
