@@ -317,9 +317,9 @@ export function groupCards(cards: Card[], view: MapView): CardGroup[] {
         stat: `${items.filter((c) => c.arrived).length} of ${items.length} at forwarder`,
       }),
     )
-    // your real orders first, then the quotes with the most problems
+    // your real orders first, in the order they come (late ones, then the newest), then the demo quotes with the most problems
     const real = (g: CardGroup) => (g.cards.some((c) => c.real) ? 1 : 0)
-    groups.sort((a, b) => real(b) - real(a) || b.problems - a.problems)
+    groups.sort((a, b) => real(b) - real(a) || (real(a) ? 0 : b.problems - a.problems))
     return groups.length ? groups : [group({ key: 'none', title: 'In the USA', cards: [], emptyText: 'Nothing matches' })]
   }
   const defs: [string, IconName, CardGroup['tone'], string][] = [

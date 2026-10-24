@@ -78,6 +78,13 @@ describe('real orders on Today', () => {
     expect(stops.map((s) => `${s.name}:${s.state}`)).toEqual(['Ordered:done', 'Confirmed by the shop:now', 'Shipped:todo', 'Delivered to Portland:todo', 'Confirmed by forwarder:todo'])
   })
 
+  it('puts the newest order first, so Today opens on it', () => {
+    let q = readyQuote()
+    q = setOrdered(q, q.items[0].id, true, '2026-10-21', 'RH-OLD')
+    q = setOrdered(q, q.items[2].id, true, '2026-10-22', 'CB-NEW')
+    expect(realShipments([q], '2026-10-22').map((s) => s.id)).toEqual(['CB-NEW', 'RH-OLD'])
+  })
+
   it('puts the real quote group first in the list, tagged as real', () => {
     let q = readyQuote()
     q = setOrdered(q, q.items[0].id, true, '2026-10-22', 'RH-4')

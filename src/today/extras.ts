@@ -27,17 +27,28 @@ export interface Extras {
 export const ALL_ON: Extras = { badges: true, ring: true, forecast: true, chain: true, counter: true, panzoom: true }
 export const ALL_OFF: Extras = { badges: false, ring: false, forecast: false, chain: false, counter: false, panzoom: false }
 export const EXTRAS_KEY = 'archii-today-extras'
+/** What Today starts with: every extra on except pan & zoom (the map stays still until it is turned on in View). */
+export const DEFAULT_EXTRAS: Extras = { ...ALL_ON, panzoom: false }
 
-/** Reads the saved choice. Anything missing or unreadable falls back to "on", so new extras show up by default. */
+/**
+ * Reads the saved choice. Anything missing or unreadable falls back to the default, so new extras show up on.
+ * Pan & zoom is saved as "zoom": an older "panzoom" value is ignored, because it was saved while zoom was on by default.
+ */
 export function readExtras(raw: string | null): Extras {
-  if (!raw) return ALL_ON
+  if (!raw) return DEFAULT_EXTRAS
   try {
-    const data = JSON.parse(raw) as Partial<Record<keyof Extras, unknown>>
-    const pick = (k: keyof Extras) => (typeof data[k] === 'boolean' ? (data[k] as boolean) : ALL_ON[k])
-    return { badges: pick('badges'), ring: pick('ring'), forecast: pick('forecast'), chain: pick('chain'), counter: pick('counter'), panzoom: pick('panzoom') }
+    const data = JSON.parse(raw) as Partial<Record<keyof Extras | 'zoom', unknown>>
+    const pick = (k: keyof Extras, saved: keyof Extras | 'zoom' = k) => (typeof data[saved] === 'boolean' ? (data[saved] as boolean) : DEFAULT_EXTRAS[k])
+    return { badges: pick('badges'), ring: pick('ring'), forecast: pick('forecast'), chain: pick('chain'), counter: pick('counter'), panzoom: pick('panzoom', 'zoom') }
   } catch {
-    return ALL_ON
+    return DEFAULT_EXTRAS
   }
+}
+
+/** The choice as it is saved (see readExtras). */
+export function writeExtras(e: Extras): string {
+  const { panzoom, ...rest } = e
+  return JSON.stringify({ ...rest, zoom: panzoom })
 }
 
 // ---------- dates ----------

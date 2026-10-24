@@ -46,7 +46,7 @@ export default function Shell() {
       <div className="sh-main">
         <header className="sh-top">
           <div className="sh-left">
-            <h1 className="sh-title">{page.label}</h1>
+            <h1 className="sh-title">{page.title ?? page.label}</h1>
             {page.demo ? <span className="sh-demo">DEMO DATA</span> : null}
           </div>
           <button type="button" className="sh-icon-btn" onClick={toggleTheme} title={themeLabel} aria-label={themeLabel}>

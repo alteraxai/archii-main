@@ -4,7 +4,7 @@ import { DEMO_HUBS, DEMO_MARKERS } from '../demo/demoMap'
 import { DEMO_CONTAINERS, DEMO_CUTOFF, DEMO_ORDERS, DEMO_TODAY } from '../demo/demoTracking'
 import { Chain, ExtrasMenu, ForecastBar } from './ExtrasUi'
 import {
-  addDaysIso, ALL_OFF, ALL_ON, chainNodes, lateDays, markerCounts, markerPressure, pressureOf, projectMarkers, readExtras,
+  addDaysIso, ALL_OFF, ALL_ON, DEFAULT_EXTRAS, writeExtras, chainNodes, lateDays, markerCounts, markerPressure, pressureOf, projectMarkers, readExtras,
   receivedThisMonth, shareAt, shortDate,
 } from './extras'
 import { buildShipments, pipeline } from './logic'
@@ -18,10 +18,14 @@ const shipOf = (id: string) => ships.find((s) => s.mapId === id)
 
 describe('which extras are on', () => {
   it('starts with everything on, and survives bad saved data', () => {
-    expect(readExtras(null)).toEqual(ALL_ON)
-    expect(readExtras('not json')).toEqual(ALL_ON)
-    expect(readExtras(JSON.stringify({ badges: false, ring: 'yes' }))).toEqual({ ...ALL_ON, badges: false })
-    expect(readExtras(JSON.stringify(ALL_OFF))).toEqual(ALL_OFF)
+    expect(readExtras(null)).toEqual(DEFAULT_EXTRAS)
+    expect(DEFAULT_EXTRAS).toEqual({ ...ALL_ON, panzoom: false })
+    expect(readExtras('not json')).toEqual(DEFAULT_EXTRAS)
+    expect(readExtras(JSON.stringify({ badges: false, ring: 'yes' }))).toEqual({ ...DEFAULT_EXTRAS, badges: false })
+    expect(readExtras(writeExtras(ALL_OFF))).toEqual(ALL_OFF)
+    expect(readExtras(writeExtras(ALL_ON))).toEqual(ALL_ON)
+    // a choice saved while zoom was on by default does not turn it back on
+    expect(readExtras(JSON.stringify(ALL_ON))).toEqual(DEFAULT_EXTRAS)
   })
 })
 

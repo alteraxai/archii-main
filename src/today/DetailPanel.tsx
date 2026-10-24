@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Icon } from '../shell/Icon'
 import { JourneyBar } from './JourneyBar'
 import { Picture, Vehicle } from './Pictures'
@@ -27,6 +28,12 @@ function StopRow({ stop }: { stop: Stop }) {
   )
 }
 
+/** Taller = the panel grows up over the map, just enough to show everything; the small handle on its top edge switches it. */
+interface DockSize {
+  tall?: boolean
+  onTall?: (tall: boolean) => void
+}
+
 function Tabs({ tab, onTab }: { tab: DetailTab; onTab: (t: DetailTab) => void }) {
   return (
     <div className="tabs" role="tablist">
@@ -38,6 +45,45 @@ function Tabs({ tab, onTab }: { tab: DetailTab; onTab: (t: DetailTab) => void })
     </div>
   )
 }
+
+function DockHandle({ tall, onTall }: DockSize) {
+  if (!onTall) return null
+  const label = tall ? 'Show less' : 'Show all the details'
+  return (
+    <button type="button" className="dock-handle" aria-pressed={Boolean(tall)} aria-label={label} title={label} onClick={() => onTall(!tall)}>
+      <Icon name={tall ? 'down' : 'up'} size={16} />
+    </button>
+  )
+}
+
+/**
+ * The panel's height when tall: what it needs so nothing has to scroll (the CSS max-height stops it below the map's top
+ * buttons). Measured from the content, and again whenever the content changes size (another card, another tab, photos loading).
+ */
+function useFitHeight(tall: boolean | undefined) {
+  const dockRef = useRef<HTMLElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
+  const innerRef = useRef<HTMLDivElement>(null)
+  const [height, setHeight] = useState<number | null>(null)
+
+  useLayoutEffect(() => {
+    const dock = dockRef.current
+    const body = bodyRef.current
+    const inner = innerRef.current
+    if (!tall || !dock || !body || !inner) { setHeight(null); return }
+    const measure = () => setHeight(Math.max(DOCK_HEIGHT, Math.ceil(dock.offsetHeight - body.clientHeight + inner.offsetHeight)))
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(inner)
+    return () => observer.disconnect()
+  }, [tall])
+
+  return { dockRef, bodyRef, innerRef, style: tall && height ? { height } : undefined }
+}
+
+/** The panel's usual height (as in .detail-dock). */
+const DOCK_HEIGHT = 360
 
 /** The same panel with nothing selected: the tabs stay, there is just no information until something is clicked. */
 export function DetailEmpty({ tab, onTab }: { tab: DetailTab; onTab: (t: DetailTab) => void }) {
@@ -53,7 +99,7 @@ export function DetailEmpty({ tab, onTab }: { tab: DetailTab; onTab: (t: DetailT
   )
 }
 
-interface Props {
+interface Props extends DockSize {
   ship: Shipment
   view: MapView
   today: string
@@ -64,15 +110,17 @@ interface Props {
 }
 
 /** The panel under the map: what the selected shipment is, where it is, what happened and what comes next. */
-export function DetailPanel({ ship, view, today, tab, onTab, onConfirm }: Props) {
+export function DetailPanel({ ship, view, today, tab, onTab, onConfirm, tall, onTall }: Props) {
   const bar = barFor(ship, view)
   const note = progressNote(ship, today)
   const est = estimateFor(ship)
   const { history, upcoming } = splitStops(stopsFor(ship, today))
   const thai = view === 'th' && ship.thaiText
+  const { dockRef, bodyRef, innerRef, style: fitStyle } = useFitHeight(tall)
 
   return (
-    <section className="detail-dock" aria-label={`Details of ${ship.id}`}>
+    <section ref={dockRef} className="detail-dock" style={fitStyle} aria-label={`Details of ${ship.id}`}>
+      <DockHandle tall={tall} onTall={onTall} />
       <Tabs tab={tab} onTab={onTab} />
 
       <div className="row detail-head">
@@ -89,12 +137,13 @@ export function DetailPanel({ ship, view, today, tab, onTab, onConfirm }: Props)
         ) : null}
       </div>
 
-      <div className="dock-body">
+      <div ref={bodyRef} className="dock-body">
+        <div ref={innerRef} className="dock-inner">
         {tab === 'overview' ? (
           <>
             <div className="ov">
               <div className="ov-vehicle">
-                {ship.items.some((i) => i.photo) ? <PhotoCollage photos={ship.items.map((i) => i.photo).filter((p): p is string => Boolean(p))} size={120} /> : <span className="vehicle k-gold"><Vehicle name={ship.vehicle} /></span>}
+                {ship.items.some((i) => i.photo) ? <PhotoCollage photos={ship.items.map((i) => i.photo).filter((p): p is string => Boolean(p))} wide /> : <span className="vehicle k-gold"><Vehicle name={ship.vehicle} /></span>}
                 <p className="strong ov-carrier">{ship.carrier}</p>
                 <p className="muted small">{ship.service}</p>
               </div>
@@ -113,16 +162,16 @@ export function DetailPanel({ ship, view, today, tab, onTab, onConfirm }: Props)
               </div>
 
               <div className="ov-side">
-                <span className="muted tiny upper ov-note">{note.label} <strong className="ink">{note.value}</strong></span>
-                <div className="tile-box">
-                  <span className="row between"><span className="muted"><Icon name="clock" size={16} /></span><span className={'strong small ' + EST_CLASS[est.tone]}>{est.tag}</span></span>
-                  <span className="small strong">Estimate</span>
-                  <span className="muted small num">{ship.etaText}</span>
-                </div>
-                <div className="tile-box">
-                  <span className="row between"><span className="muted"><Icon name="folder" size={16} /></span><span className="muted mono tiny">{ship.quote}</span></span>
-                  <span className="small strong">Project</span>
-                  <span className="muted small">{ship.project}</span>
+                <div className="side-card">
+                  <div className="side-sec">
+                    <span className="side-label"><Icon name="clock" size={13} />Estimate<span className="grow" /><span className={'strong small ' + EST_CLASS[est.tone]}>{est.tag}</span></span>
+                    <span className="side-big num">{ship.etaText}</span>
+                    {note.label ? <span className="muted small">{note.label}{note.value ? <> <strong className="ink">{note.value}</strong></> : null}</span> : null}
+                  </div>
+                  <div className="side-sec">
+                    <span className="side-label"><Icon name="folder" size={13} />Project<span className="grow" /><span className="mono">{ship.quote}</span></span>
+                    <span className="side-name">{ship.project}</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -171,6 +220,7 @@ export function DetailPanel({ ship, view, today, tab, onTab, onConfirm }: Props)
             ))}
           </div>
         ) : null}
+        </div>
       </div>
     </section>
   )

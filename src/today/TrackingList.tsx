@@ -1,7 +1,8 @@
+import { useState } from 'react'
 import { Icon, type IconName } from '../shell/Icon'
 import { JourneyBar } from './JourneyBar'
 import { Picture } from './Pictures'
-import { PhotoCollage } from './PhotoCollage'
+import { PhotoStrip } from './PhotoStrip'
 import type { Card, CardGroup, ShipFilter } from './logic'
 
 const FILTERS: { id: ShipFilter; label: string; icon: IconName; tone: string }[] = [
@@ -27,11 +28,17 @@ interface Props {
   onToggle: (key: string) => void
   selectedId: string | null
   onPick: (id: string) => void
+  /** Nothing selected (closing the quote that holds the selected order). */
+  onClear: () => void
   /** Shown in the World and Thailand views: how many packages are still in the USA. */
   usNote: { text: string; onZoom: () => void } | null
 }
 
-export function TrackingList({ groups, total, unit, counts, filter, onFilter, query, onQuery, collapsed, onToggle, selectedId, onPick, usNote }: Props) {
+export function TrackingList({ groups, total, unit, counts, filter, onFilter, query, onQuery, collapsed, onToggle, selectedId, onPick, onClear, usNote }: Props) {
+  // one open quote heading is solid: the one last clicked, or else the one holding the selected order (picking an order resets it).
+  // Closing a quote takes the colour away and lets go of its selected order.
+  const [clicked, setClicked] = useState<{ key: string; forSelected: string | null } | null>(null)
+  const activeKey = clicked && clicked.forSelected === selectedId ? clicked.key : groups.find((g) => g.cards.some((c) => c.id === selectedId))?.key
   return (
     <section className="card trk-panel">
       <div className="trk-title">
@@ -67,13 +74,19 @@ export function TrackingList({ groups, total, unit, counts, filter, onFilter, qu
         <div className="trk-scroll">
           {groups.map((g) => {
             const open = !collapsed[g.key]
+            const toggle = () => {
+              if (open && g.cards.some((c) => c.id === selectedId)) onClear()
+              if (!open) setClicked({ key: g.key, forSelected: selectedId })
+              else if (clicked?.key === g.key) setClicked(null)
+              onToggle(g.key)
+            }
             return (
               <div key={g.key} className="grp">
-                <button type="button" className="grp-head" aria-expanded={open} onClick={() => onToggle(g.key)}>
+                <button type="button" className={'grp-head' + (open && g.key === activeKey ? ' grp-on' : '')} aria-expanded={open} onClick={toggle}>
                   <span className="muted"><Icon name={open ? 'down' : 'right'} size={14} /></span>
                   <span className={GROUP_TONE[g.tone]}><Icon name={g.icon} size={16} /></span>
-                  <span className={'strong nowrap' + (g.sub ? ' mono' : '')}>{g.title}</span>
-                  {g.sub ? <span className="muted ellipsis">{g.sub}</span> : null}
+                  <span className={'grp-title nowrap' + (g.sub ? ' mono' : '')}>{g.title}</span>
+                  {g.sub ? <span className="muted ellipsis grp-sub">{g.sub}</span> : null}
                   <span className="grow" />
                   {g.problems > 0 ? (
                     <span className="chip c-high chip-sm"><Icon name="alert" size={12} />{g.problems}</span>
@@ -105,10 +118,14 @@ function TrackingCard({ card: c, selected, onPick }: { card: Card; selected: boo
         {c.duration ? <span className="muted small nowrap">{c.duration}</span> : null}
       </span>
       <span className="row between small">
-        <span className="muted what">
-          {c.photos.length > 0 ? <PhotoCollage photos={c.photos} size={34} /> : <span className="mini k-gold"><Picture name={c.picture} /></span>}
-          {c.what}
-        </span>
+        {c.photos.length > 0 ? (
+          <PhotoStrip photos={c.photos} label={c.what} />
+        ) : (
+          <span className="muted what">
+            <span className="mini k-gold"><Picture name={c.picture} /></span>
+            {c.what}
+          </span>
+        )}
         <span className="nowrap"><span className="muted">{c.etaLabel}</span> <strong>{c.etaText}</strong></span>
       </span>
     </button>

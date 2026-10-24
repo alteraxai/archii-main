@@ -51,7 +51,7 @@ describe('Today page renders without errors', () => {
             <TrackingList
               groups={groupCards(cards, view)} total={cards.length} unit="items" counts={{ all: 0, problem: 0, moving: 0, arrived: 0 }}
               filter={filter} onFilter={() => undefined} query={query} onQuery={() => undefined} collapsed={{}} onToggle={() => undefined}
-              selectedId={null} onPick={() => undefined} usNote={null}
+              selectedId={null} onPick={() => undefined} onClear={() => undefined} usNote={null}
             />,
           )
           expect(html).toContain('Tracking list')
@@ -100,7 +100,7 @@ describe('Today page renders without errors', () => {
       <TrackingList
         groups={groupCards(cards, 'us')} total={cards.length} unit="packages" counts={{ all: 10, problem: 4, moving: 4, arrived: 2 }}
         filter="all" onFilter={() => undefined} query="" onQuery={() => undefined} collapsed={{ 'AS-2026-103': true }} onToggle={() => undefined}
-        selectedId={null} onPick={() => undefined} usNote={null}
+        selectedId={null} onPick={() => undefined} onClear={() => undefined} usNote={null}
       />,
     )
     expect(html).toContain('AS-2026-103')

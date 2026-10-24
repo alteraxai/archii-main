@@ -100,21 +100,23 @@ export function ForecastBar({ today, days, onDays, cutoffDays }: ForecastProps) 
 export function Chain({ stages, counter }: { stages: PipeStage[]; counter?: string }) {
   const nodes = chainNodes(stages)
   return (
-    <section className="card pipe chain">
-      <div className="row between baseline">
-        <h2 className="h2">Where everything is</h2>
-        <span className="muted small">{counter ? <span className="strong">{counter}</span> : 'pieces in each place'}{counter ? ' · ' : ' · '}red = problem</span>
+    <section className="card chain">
+      <div className="chain-title">
+        <h2 className="chain-h">Where everything is</h2>
+        <span className="muted tiny">{counter ? <span className="strong">{counter}</span> : 'pieces in each place'} · red = problem</span>
       </div>
       <div className="chain-row">
         {nodes.map((n, i) => (
           <div key={n.key} className="chain-cell">
             <div className={'chain-node chain-' + n.state}>
-              <Icon name={n.icon} size={22} />
+              <Icon name={n.icon} size={16} />
               <span className="chain-count num">{n.count}</span>
               {n.problems > 0 ? <span className="chain-bad num" title={`${n.problems} with a problem`}>{n.problems}</span> : null}
             </div>
-            <span className="strong">{n.label}</span>
-            <span className="muted tiny">{n.sub}</span>
+            <span className="chain-text">
+              <span className="strong small">{n.label}</span>
+              <span className="muted tiny">{n.sub}</span>
+            </span>
             {i < nodes.length - 1 ? (
               <span className={'chain-link' + (n.count > 0 ? ' chain-flow' : '')} aria-hidden="true">
                 <i /><i /><i />

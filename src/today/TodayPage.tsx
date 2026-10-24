@@ -78,6 +78,7 @@ export function TodayPage() {
   /** undefined = the first item of the current view, null = nothing selected. */
   const [picked, setPicked] = useState<string | null | undefined>(undefined)
   const [tab, setTab] = useState<DetailTab>('overview')
+  const [tallDock, setTallDock] = useState(false)
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
 
   const projects = useMemo(() => toOrderProjects(quotes ?? []), [quotes])
@@ -99,7 +100,9 @@ export function TodayPage() {
   ]
 
   const inThisView = ships.filter((s) => inView(s, view))
-  const selected = picked === null ? null : ships.find((s) => s.id === (picked ?? inThisView[0]?.id)) ?? null
+  // nothing picked yet: the card at the top of the tracking list (the newest real order comes first)
+  const topId = groupCards(inThisView.map((s) => cardOf(s, view, today)), view).find((g) => g.cards.length > 0)?.cards[0].id
+  const selected = picked === null ? null : ships.find((s) => s.id === (picked ?? topId)) ?? null
   const selectedId = selected?.id ?? null
 
   const shown = filterShipments(ships, view, filter, query)
@@ -146,6 +149,7 @@ export function TodayPage() {
           collapsed={collapsed}
           onToggle={(key) => setCollapsed((c) => ({ ...c, [key]: !c[key] }))}
           selectedId={selectedId}
+          onClear={() => setPicked(null)}
           onPick={(id) => {
             const ship = ships.find((s) => s.id === id)
             if (ship) pick(ship)
@@ -180,7 +184,7 @@ export function TodayPage() {
               inset={DOCK_INSET}
             />
           </Suspense>
-          {selected ? <DetailPanel ship={selected} view={view} today={today} tab={tab} onTab={setTab} onConfirm={(s, c) => void confirm(s, c)} /> : <DetailEmpty tab={tab} onTab={setTab} />}
+          {selected ? <DetailPanel ship={selected} view={view} today={today} tab={tab} onTab={setTab} onConfirm={(s, c) => void confirm(s, c)} tall={tallDock} onTall={setTallDock} /> : <DetailEmpty tab={tab} onTab={setTab} />}
         </div>
       </div>
 

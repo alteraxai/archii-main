@@ -108,17 +108,20 @@ function shipmentOf(b: Bundle, today: string, id: string): Shipment {
   }
 }
 
-/** Every real order as a Today shipment, most urgent first. The card title is the shop's order number when there is one. */
+/** Every real order as a Today shipment, most urgent first, then the newest order first. The card title is the shop's order number when there is one. */
 export function realShipments(quotes: Quote[], today: string): Shipment[] {
   const seen = new Set<string>()
-  const out = bundles(quotes).map((b, i) => {
+  const list = bundles(quotes)
+  const out = list.map((b, i) => {
     let id = b.orderNo ? `${b.orderNo}` : `${b.number}-${b.brand.replace(/[^A-Za-z0-9]/g, '').slice(0, 6).toUpperCase()}-${i + 1}`
     while (seen.has(id)) id += '*'
     seen.add(id)
     return shipmentOf(b, today, id)
   })
   const rank = (s: Shipment) => (s.group === 'problem' ? 0 : s.state === 'ordered' ? 1 : 2)
-  return out.sort((a, b) => rank(a) - rank(b))
+  const orderedOn = new Map(list.map((b, i) => [out[i].id, b.items.map((it) => it.orderedOn ?? today).sort()[0]]))
+  const newest = (a: Shipment, b: Shipment) => (orderedOn.get(b.id) ?? '').localeCompare(orderedOn.get(a.id) ?? '')
+  return out.sort((a, b) => rank(a) - rank(b) || newest(a, b))
 }
 
 /** The bottom status bar with your real orders added to its first step ("Ordered · waiting to ship"). */

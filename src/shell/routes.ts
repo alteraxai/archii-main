@@ -5,6 +5,8 @@ export type RouteId = 'today' | 'toorder' | 'alerts' | 'calendar' | 'orders' | '
 export interface RouteDef {
   id: RouteId
   label: string
+  /** The heading in the top bar, when it differs from the label on the side rail. */
+  title?: string
   icon: IconName
   /** One line shown on pages that are not built yet. */
   blurb: string
@@ -13,7 +15,7 @@ export interface RouteDef {
 }
 
 export const ROUTES: RouteDef[] = [
-  { id: 'today', label: 'Today', icon: 'home', blurb: 'The tracking list, live map and the shipments that need you.', demo: true },
+  { id: 'today', label: 'Today', title: 'ARCHII Dashboard', icon: 'home', blurb: 'The tracking list, live map and the shipments that need you.', demo: true },
   { id: 'quotes', label: 'Quotation generator', icon: 'doc', blurb: 'Create and download quotations.' },
   { id: 'toorder', label: 'To order', icon: 'box', blurb: 'Upload the signed quote, mark the deposit paid, then order each item from its shop.' },
   { id: 'alerts', label: 'Alerts', icon: 'bell', blurb: 'Problems that need action: cancelled, backordered, late or unconfirmed items.' },
