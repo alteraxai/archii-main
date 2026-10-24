@@ -58,7 +58,7 @@ export default function Shell() {
           {quotesOpened ? (
             <div className="quotes-page" hidden={route !== 'quotes'}>
               <Suspense fallback={<p className="sh-pad">Loading quotes…</p>}>
-                <QuotesPage />
+                <QuotesPage active={route === 'quotes'} />
               </Suspense>
             </div>
           ) : null}

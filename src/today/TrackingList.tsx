@@ -1,6 +1,7 @@
 import { Icon, type IconName } from '../shell/Icon'
 import { JourneyBar } from './JourneyBar'
 import { Picture } from './Pictures'
+import { PhotoCollage } from './PhotoCollage'
 import type { Card, CardGroup, ShipFilter } from './logic'
 
 const FILTERS: { id: ShipFilter; label: string; icon: IconName; tone: string }[] = [
@@ -94,9 +95,10 @@ function TrackingCard({ card: c, selected, onPick }: { card: Card; selected: boo
   return (
     <button id={'trk-' + c.id} type="button" className={'trk-item' + (selected ? ' trk-on' : '')} aria-pressed={selected} onClick={() => onPick(c.id)}>
       <span className="row between">
-        <span className="mono trk-id">{c.id}</span>
+        <span className="row trk-idrow"><span className={c.real ? 'trk-id trk-title' : 'mono trk-id'}>{c.title}</span>{c.real ? <span className="chip chip-sm c-ok trk-real" title="A real order from your quotes, not demo data">Real</span> : null}</span>
         <span className={'stat c-' + c.chip}>{c.status}</span>
       </span>
+      {c.subtitle ? <span className={'small trk-sub' + (c.subtitle.startsWith('Order #') ? '' : ' muted')}>{c.subtitle}</span> : null}
       <JourneyBar legs={c.legs} columns={c.columns} aria={c.legAria} />
       <span className="row between trk-line">
         <span>{c.legText}</span>
@@ -104,7 +106,7 @@ function TrackingCard({ card: c, selected, onPick }: { card: Card; selected: boo
       </span>
       <span className="row between small">
         <span className="muted what">
-          <span className="mini k-gold"><Picture name={c.picture} /></span>
+          {c.photos.length > 0 ? <PhotoCollage photos={c.photos} size={34} /> : <span className="mini k-gold"><Picture name={c.picture} /></span>}
           {c.what}
         </span>
         <span className="nowrap"><span className="muted">{c.etaLabel}</span> <strong>{c.etaText}</strong></span>

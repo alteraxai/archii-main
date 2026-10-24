@@ -41,6 +41,7 @@
   button.danger { color: var(--danger); }
   :focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 
+  /* editor and PDF preview half and half; the page fills the preview's width */
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 16px max(16px, 2vw); flex: 1; align-items: start; }
   .editor { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .preview { position: sticky; top: calc(var(--sh-top) + 12px); height: calc(100vh - var(--sh-top) - 24px); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
@@ -80,6 +81,9 @@
   .photo img, .photo-empty { width: 120px; height: 120px; object-fit: contain; background: var(--section); border: 1px solid var(--line); }
   /* product photos sit on white, so pictures that are not square fill the box like on the shop's page */
   .photo img { background: #fff; }
+  .photo-pick { cursor: pointer; }
+  .photo-pick:hover { outline: 2px solid var(--gold); outline-offset: 1px; }
+  button.photo-empty { padding: 0; font-size: 12px; color: var(--muted); border-radius: 0; }
   .photo-empty { display: grid; place-items: center; color: var(--muted); font-size: 12px; }
   .photo-actions { display: flex; flex-wrap: wrap; gap: 4px; }
   .photo-actions button { padding: 3px 7px; font-size: 12px; }

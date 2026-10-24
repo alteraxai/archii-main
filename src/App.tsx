@@ -19,7 +19,7 @@ import { InboxPanel } from './ui/InboxPanel'
 import { ItemCard, type ImportStatus } from './ui/ItemCard'
 import { PricingSettingsPanel } from './ui/PricingSettingsPanel'
 import { TermsEditor } from './ui/TermsEditor'
-import { usePdfZoom } from './ui/usePdfZoom'
+import { usePdfFitZoom } from './ui/usePdfFitZoom'
 import { useQuotePreview } from './ui/useQuotePreview'
 
 function download(filename: string, blob: Blob) {
@@ -31,7 +31,8 @@ function download(filename: string, blob: Blob) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export default function App() {
+/** `active` is false while another page is showing; the PDF preview then waits instead of being rebuilt in the background. */
+export default function App({ active = true }: { active?: boolean }) {
   const [quote, setQuote] = useState<Quote>(() => newQuote())
   const [drafts, setDrafts] = useState<Quote[]>([])
   const [defaults, setDefaults] = useState<QuoteDefaults | undefined>(undefined)
@@ -42,14 +43,14 @@ export default function App() {
   const [status, setStatus] = useState('Not saved yet')
   const [notice, setNotice] = useState('')
   const importRef = useRef<HTMLInputElement>(null)
-  const { paneRef, zoomParam } = usePdfZoom()
   const sigFileRef = useRef<HTMLInputElement>(null)
   const [imports, setImports] = useState<Record<string, ImportStatus>>({})
   const [bulkLinks, setBulkLinks] = useState('')
   const [view, setView] = useState<'edit' | 'register'>('edit')
 
   const totals = useMemo(() => calculateTotals(quote), [quote])
-  const preview = useQuotePreview(quote)
+  const preview = useQuotePreview(quote, 700, active)
+  const { paneRef, zoomParam } = usePdfFitZoom<HTMLElement>()
 
   const refreshDrafts = useCallback(async () => setDrafts(await browserQuotes.list()), [])
 
@@ -348,7 +349,6 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand">Quotation generator</div>
         <div className="seg" role="tablist" aria-label="Quotes view">
           <button type="button" role="tab" aria-selected={view === 'edit'} className={view === 'edit' ? 'on' : ''} onClick={() => setView('edit')}>Editor</button>
           <button type="button" role="tab" aria-selected={view === 'register'} className={view === 'register' ? 'on' : ''} onClick={() => setView('register')}>Register ({registerQuotes.length})</button>
@@ -515,7 +515,7 @@ export default function App() {
             <span className="muted">{preview.busy ? 'Updating…' : 'Matches the PDF download'}</span>
           </div>
           {preview.error ? <p className="error">{preview.error}</p> : null}
-          {preview.url ? <iframe title="Quotation PDF preview" src={`${preview.url}#toolbar=0&navpanes=0&${zoomParam}`} /> : <div className="preview-empty">Building preview…</div>}
+          {preview.url && zoomParam ? <iframe key={preview.url + zoomParam} title="Quotation PDF preview" src={`${preview.url}#toolbar=0&navpanes=0&${zoomParam}`} /> : <div className="preview-empty">Building preview…</div>}
         </aside>
       </div>
     </div>

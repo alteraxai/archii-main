@@ -13,7 +13,7 @@ const OPTIONS: { key: keyof Extras; label: string; hint: string }[] = [
 ]
 
 /** The View menu: switch each extra on or off, or go back to the original look. */
-export function ExtrasMenu({ extras, onChange }: { extras: Extras; onChange: (e: Extras) => void }) {
+export function ExtrasMenu({ extras, onChange, hideDemo, onHideDemo }: { extras: Extras; onChange: (e: Extras) => void; hideDemo?: boolean; onHideDemo?: (hide: boolean) => void }) {
   const allOff = OPTIONS.every((o) => !extras[o.key])
   const box = useRef<HTMLDetailsElement>(null)
 
@@ -57,6 +57,12 @@ export function ExtrasMenu({ extras, onChange }: { extras: Extras; onChange: (e:
             <span className="extras-text"><span className="strong">{o.label}</span><span className="small muted">{o.hint}</span></span>
           </label>
         ))}
+        {onHideDemo ? (
+          <label className="extras-opt extras-data">
+            <input type="checkbox" checked={Boolean(hideDemo)} onChange={(e) => onHideDemo(e.target.checked)} />
+            <span className="extras-text"><span className="strong">Hide demo data</span><span className="small muted">Show only your real orders from the To order page</span></span>
+          </label>
+        ) : null}
         <div className="extras-actions">
           <button type="button" className="btn btn-sm" disabled={allOff} onClick={() => onChange(ALL_OFF)}>Original look</button>
           <button type="button" className="btn btn-sm" onClick={() => onChange(ALL_ON)}>All on</button>

@@ -27,6 +27,8 @@ export interface ToOrderItem {
   regularUsd?: number
   orderedOn?: string
   vendorOrderNo?: string
+  confirmedOn?: string
+  confirmedBy?: 'manual' | 'email'
 }
 
 /** sign = waiting for the signed copy, deposit = signed but the deposit is not in, ready = items can be ordered, done = everything ordered. */
@@ -60,7 +62,7 @@ export type ToOrderProject = OrderCase
 const toItem = (i: QuoteItem): ToOrderItem => ({
   id: i.id, name: i.name.trim() || 'Unnamed item', brand: i.brand.trim(), spec: i.spec.trim(), finish: i.finish.trim(), quantity: i.quantity,
   imageDataUrl: i.imageDataUrl, sourceUrl: i.sourceUrl?.trim() || undefined, options: i.options, quotedUsd: i.pricing?.retailUsd || undefined, pricedOn: i.pricedOn, regularUsd: i.regularUsd,
-  orderedOn: i.orderedOn, vendorOrderNo: i.vendorOrderNo,
+  orderedOn: i.orderedOn, vendorOrderNo: i.vendorOrderNo, confirmedOn: i.confirmedOn, confirmedBy: i.confirmedBy,
 })
 
 /** A quote row with something in it: a name, a brand, a link, a photo or a price. */
@@ -190,6 +192,15 @@ export function setOrdered(quote: Quote, itemId: string, ordered: boolean, onDat
     items: quote.items.map((i) =>
       i.id === itemId ? { ...i, orderedOn: ordered ? onDate : undefined, vendorOrderNo: ordered ? vendorOrderNo?.trim() || undefined : undefined } : i,
     ),
+  }
+}
+
+/** The quote with these items marked as confirmed by the shop (by hand now; by the shop's email once Gmail is connected), or not. */
+export function setConfirmed(quote: Quote, itemIds: string[], confirmed: boolean, onDate: string, by: 'manual' | 'email' = 'manual'): Quote {
+  const ids = new Set(itemIds)
+  return {
+    ...quote,
+    items: quote.items.map((i) => (ids.has(i.id) ? { ...i, confirmedOn: confirmed ? onDate : undefined, confirmedBy: confirmed ? by : undefined } : i)),
   }
 }
 

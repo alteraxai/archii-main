@@ -57,7 +57,12 @@
   .to-warn { display: flex; align-items: flex-start; gap: 6px; padding: 6px 10px; border-radius: 8px; background: var(--me-bg); color: var(--me); font-size: 12px; font-weight: 600; }
   .to-dep-done { gap: 12px; font-size: 13px; }
   .to-pct { margin: 0 2px; }
-  .to-big { min-height: 46px; padding: 0 22px; font-size: 15px; border-radius: 12px; }
+  .to-big { min-height: 58px; padding: 0 28px; font-size: 16px; border-radius: 12px; flex: none; }
+  /* the step's title and note on the left, the big button on the right at the same height */
+  .to-step-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  /* when everything is ordered the divider follows the head straight away: keep the big button midway between the top of the step and that line */
+  .to-step-head + .to-divider { margin-top: 0; }
+  .to-step-head-text { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .to-all-done { gap: 12px; justify-content: space-between; }
   .to-wait { align-self: flex-start; margin-top: 2px; }
   /* ordered items stay in the list, greyed, below the ones still to order */

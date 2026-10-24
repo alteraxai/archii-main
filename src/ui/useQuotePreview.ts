@@ -19,12 +19,16 @@ interface Built {
   error: string | null
 }
 
-/** Builds the real PDF after a short pause in typing, so the preview is exactly the download. */
-export function useQuotePreview(quote: Quote, delayMs = 700): PreviewState {
+/**
+ * Builds the real PDF after a short pause in typing, so the preview is exactly the download.
+ * With `enabled` false (the page is hidden) nothing is built; the preview catches up when it is shown again.
+ */
+export function useQuotePreview(quote: Quote, delayMs = 700, enabled = true): PreviewState {
   const [built, setBuilt] = useState<Built>({ forQuote: null, url: null, blob: null, error: null })
   const urlRef = useRef<string | null>(null)
 
   useEffect(() => {
+    if (!enabled) return
     let cancelled = false
     const timer = window.setTimeout(async () => {
       try {
@@ -47,7 +51,7 @@ export function useQuotePreview(quote: Quote, delayMs = 700): PreviewState {
       cancelled = true
       window.clearTimeout(timer)
     }
-  }, [quote, delayMs])
+  }, [quote, delayMs, enabled])
 
   useEffect(
     () => () => {

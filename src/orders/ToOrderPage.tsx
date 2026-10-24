@@ -269,14 +269,16 @@ export function ToOrderPage() {
               <div className={'to-step' + (current.stage === 'ready' || current.stage === 'done' ? '' : ' to-step-locked') + (current.stage === 'done' ? ' to-step-done' : '')}>
                 <span className="to-step-no">{current.stage === 'done' ? <Icon name="check" size={16} /> : '3'}</span>
                 <div className="to-step-body to-step-wide">
-                  <span className="strong">Order the items{current.stage === 'ready' ? ` · ${current.pending.length} to go` : ''}{current.ordered.length > 0 ? ` · ${current.ordered.length} ordered` : ''}</span>
-                  {current.stage === 'sign' || current.stage === 'deposit' ? <span className="small muted">Unlocks when the signed quote is uploaded and the deposit is paid.</span> : null}
-                  {current.stage === 'done' ? (
-                    <span className="row wrap to-all-done">
-                      <span className="small muted">Everything is ordered. The shops' confirmation emails come next, then the shipments show up on Today.</span>
-                      <button type="button" className="btn to-primary to-big" onClick={() => { window.location.hash = '#/today' }}><Icon name="home" size={18} />Go to main page</button>
+                  <div className="to-step-head">
+                    <span className="to-step-head-text">
+                      <span className="strong">Order the items{current.stage === 'ready' ? ` · ${current.pending.length} to go` : ''}{current.ordered.length > 0 ? ` · ${current.ordered.length} ordered` : ''}</span>
+                      {current.stage === 'sign' || current.stage === 'deposit' ? <span className="small muted">Unlocks when the signed quote is uploaded and the deposit is paid.</span> : null}
+                      {current.stage === 'done' ? <span className="small muted">Everything is ordered. The shops' confirmation emails come next, then the shipments show up on Today.</span> : null}
                     </span>
-                  ) : null}
+                    {current.stage === 'done' ? (
+                      <button type="button" className="btn to-primary to-big" onClick={() => { window.location.hash = '#/today' }}><Icon name="home" size={18} />Go to main page</button>
+                    ) : null}
+                  </div>
                   {current.stage === 'ready' ? current.pending.map((it) => <ItemRow key={it.id} item={it} asking={askingFor === it.id} orderNo={orderNo} onOrderNo={setOrderNo} onAsk={() => { setAskingFor(it.id); setOrderNo('') }} onCancel={() => setAskingFor(null)} onConfirm={() => void markOrdered(it, true)} />) : null}
                   {(current.stage === 'ready' || current.stage === 'done') && current.ordered.length > 0 ? <span className="to-divider">Ordered ({current.ordered.length})</span> : null}
                   {current.stage === 'ready' || current.stage === 'done' ? current.ordered.map((it) => <OrderedRow key={it.id} item={it} onUndo={() => void markOrdered(it, false)} />) : null}

@@ -5,7 +5,12 @@ import { DetailEmpty, DetailPanel, type DetailTab } from './DetailPanel'
 import { browserQuotes } from '../storage/browserRepository'
 import type { Quote } from '../domain/types'
 import { Chain, ExtrasMenu, ForecastBar } from './ExtrasUi'
-import { useExtras } from './useExtras'
+import { useExtras, useHideDemo } from './useExtras'
+import { realShipments, withRealOrders } from './realOrders'
+import { announceQuotesChanged } from '../storage/handoff'
+import { todayIso } from '../data/factory'
+import { setConfirmed } from '../orders/orders'
+import type { Shipment } from './logic'
 import { addDaysIso, markerCounts, markerPressure, projectMarkers, receivedThisMonth } from './extras'
 import { orderCases, toOrderCounts, toOrderProjects } from '../orders/orders'
 import { Pipeline } from './Pipeline'
@@ -26,9 +31,34 @@ const DOCK_INSET = 384
  */
 export function TodayPage() {
   const today = DEMO_TODAY
-  const ships = useMemo(() => buildShipments(DEMO_ORDERS, DEMO_CONTAINERS), [])
-  const tiles = useMemo(() => summaryTiles(DEMO_ORDERS, DEMO_ALERTS, today, DEMO_CUTOFF), [today])
-  const stages = useMemo(() => pipeline(DEMO_ORDERS), [])
+
+  // Real quotes from this browser: what is left to order, and what has been ordered (shown in the tracking list).
+  const [quotes, setQuotes] = useState<Quote[] | null>(null)
+  useEffect(() => {
+    let on = true
+    void browserQuotes.list().then((list) => { if (on) setQuotes(list) })
+    return () => { on = false }
+  }, [])
+  const [hideDemo, setHideDemo] = useHideDemo()
+  const demoOrders = useMemo(() => (hideDemo ? [] : DEMO_ORDERS), [hideDemo])
+  const realShips = useMemo(() => realShipments(quotes ?? [], todayIso()), [quotes])
+  const ships = useMemo(() => [...realShips, ...(hideDemo ? [] : buildShipments(DEMO_ORDERS, DEMO_CONTAINERS))], [realShips, hideDemo])
+  const lateReal = realShips.filter((s) => s.group === 'problem').length
+  const tiles = useMemo(() => {
+    const t = summaryTiles(demoOrders, hideDemo ? [] : DEMO_ALERTS, today, DEMO_CUTOFF)
+    return [{ ...t[0], value: String(Number(t[0].value) + lateReal) }, ...t.slice(1)]
+  }, [demoOrders, hideDemo, today, lateReal])
+  const stages = useMemo(() => withRealOrders(pipeline(demoOrders), realShips), [demoOrders, realShips])
+
+  /** "Mark confirmed" on a real order (until Gmail reads the shop's email and does it by itself). */
+  const confirm = async (ship: Shipment, confirmed: boolean) => {
+    const source = quotes?.find((q) => q.id === ship.quoteId)
+    if (!source || !ship.itemIds) return
+    const next = setConfirmed(source, ship.itemIds, confirmed, todayIso())
+    setQuotes((list) => (list ?? []).map((q) => (q.id === next.id ? next : q)))
+    await browserQuotes.save(next)
+    announceQuotesChanged(next.id)
+  }
 
   // Optional extras (View menu). With all of them off the page is the original one.
   const [extras, setExtras] = useExtras()
@@ -36,8 +66,9 @@ export function TodayPage() {
   const days = extras.forecast ? forecastDays : 0
   const packageCounts = useMemo(() => markerCounts(ships), [ships])
   const pressure = useMemo(() => markerPressure(ships, today), [ships, today])
-  const markers = useMemo(() => (days > 0 ? projectMarkers(DEMO_MARKERS, ships, today, addDaysIso(today, days)) : DEMO_MARKERS), [days, ships, today])
-  const received = receivedThisMonth(DEMO_ORDERS, today)
+  const baseMarkers = useMemo(() => (hideDemo ? [] : DEMO_MARKERS), [hideDemo])
+  const markers = useMemo(() => (days > 0 ? projectMarkers(baseMarkers, ships, today, addDaysIso(today, days)) : baseMarkers), [days, ships, today, baseMarkers])
+  const received = receivedThisMonth(demoOrders, today)
   const counter = extras.counter ? `${received} pieces received this month` : undefined
   const cutoffDays = Math.round((Date.UTC(+DEMO_CUTOFF.slice(0, 4), +DEMO_CUTOFF.slice(5, 7) - 1, +DEMO_CUTOFF.slice(8, 10)) - Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10))) / 86400000)
 
@@ -49,13 +80,6 @@ export function TodayPage() {
   const [tab, setTab] = useState<DetailTab>('overview')
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({})
 
-  // Real quotes from this browser: Accepted ones with the deposit paid are what is left to order.
-  const [quotes, setQuotes] = useState<Quote[] | null>(null)
-  useEffect(() => {
-    let on = true
-    void browserQuotes.list().then((list) => { if (on) setQuotes(list) })
-    return () => { on = false }
-  }, [])
   const projects = useMemo(() => toOrderProjects(quotes ?? []), [quotes])
   const toOrderTotal = toOrderCounts(projects).items
   const toOrderQuotes = toOrderCounts(projects).quotes
@@ -143,7 +167,7 @@ export function TodayPage() {
               rightExtra={
                 <>
                   {extras.forecast ? <ForecastBar today={today} days={days} onDays={setForecastDays} cutoffDays={cutoffDays} /> : null}
-                  <ExtrasMenu extras={extras} onChange={setExtras} />
+                  <ExtrasMenu extras={extras} onChange={setExtras} hideDemo={hideDemo} onHideDemo={(h) => { setHideDemo(h); setPicked(undefined) }} />
                 </>
               }
               hubs={DEMO_HUBS}
@@ -156,7 +180,7 @@ export function TodayPage() {
               inset={DOCK_INSET}
             />
           </Suspense>
-          {selected ? <DetailPanel ship={selected} view={view} today={today} tab={tab} onTab={setTab} /> : <DetailEmpty tab={tab} onTab={setTab} />}
+          {selected ? <DetailPanel ship={selected} view={view} today={today} tab={tab} onTab={setTab} onConfirm={(s, c) => void confirm(s, c)} /> : <DetailEmpty tab={tab} onTab={setTab} />}
         </div>
       </div>
 

@@ -96,12 +96,13 @@ export function ItemCard({ item, index, count, lineNet, pricingSettings, importS
 
       <div className="item-body">
         <div className="photo">
-          {item.imageDataUrl ? <img src={item.imageDataUrl} alt="" /> : <div className="photo-empty">No photo</div>}
+          {/* click the photo to choose another one (the Replace and Remove buttons were taken away to keep the row tidy) */}
+          {item.imageDataUrl ? (
+            <img src={item.imageDataUrl} alt="" className="photo-pick" title="Click to choose another photo" onClick={() => fileRef.current?.click()} />
+          ) : (
+            <button type="button" className="photo-empty photo-pick" title="Click to add a photo" onClick={() => fileRef.current?.click()}>No photo · add</button>
+          )}
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
-          <div className="photo-actions">
-            <button type="button" onClick={() => fileRef.current?.click()}>{item.imageDataUrl ? 'Replace' : 'Upload photo'}</button>
-            {item.imageDataUrl ? <button type="button" onClick={() => set('imageDataUrl', undefined)}>Remove</button> : null}
-          </div>
           {imageError ? <p className="error">{imageError}</p> : null}
         </div>
 
@@ -109,8 +110,7 @@ export function ItemCard({ item, index, count, lineNet, pricingSettings, importS
           <label>Brand<input value={item.brand} onChange={(e) => set('brand', e.target.value)} /></label>
           <label className="wide">Product name<input value={item.name} onChange={(e) => set('name', e.target.value)} /></label>
           <label>Specification<input value={item.spec} onChange={(e) => set('spec', e.target.value)} /></label>
-          <label>Finish & options<input value={item.finish} onChange={(e) => set('finish', e.target.value)} /></label>
-          <label>Availability<input value={item.stock ?? ''} placeholder="e.g. In stock" onChange={(e) => set('stock', e.target.value)} /></label>
+          <label className="wide">Finish & options<input value={item.finish} onChange={(e) => set('finish', e.target.value)} /></label>
           <label>Quantity
             <input type="number" min={1} step={1} value={item.quantity} onChange={(e) => set('quantity', num(e.target.value))} />
           </label>
@@ -149,6 +149,7 @@ export function ItemCard({ item, index, count, lineNet, pricingSettings, importS
           <label title="The handling charge in your workbook (30% of ex-work) is the profit. Profit here = line total after discount minus the landed cost (ex-work, freight, insurance, duty, VAT, local charge). At exactly the suggested price it equals the handling charge.">Estimated profit (THB)
             <input readOnly className="profit-box" value={profitText} />
           </label>
+          <label>Availability<input value={item.stock ?? ''} placeholder="e.g. In stock" onChange={(e) => set('stock', e.target.value)} /></label>
         </div>
       </div>
 

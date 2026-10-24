@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Quote } from '../domain/types'
 import { Icon } from '../shell/Icon'
 import { signedFiles } from '../storage/signedFiles'
+import { usePdfFitZoom } from '../ui/usePdfFitZoom'
 import { useQuotePreview } from '../ui/useQuotePreview'
 
 /**
@@ -12,9 +13,10 @@ export default function PreviewPane({ quote }: { quote: Quote }) {
   const [showSent, setShowSent] = useState(false)
   const signed = quote.signedCopy
   const showingSigned = Boolean(signed) && !showSent
+  const { paneRef, zoomParam } = usePdfFitZoom<HTMLElement>()
 
   return (
-    <section className="card to-preview" aria-label="Preview">
+    <section className="card to-preview" aria-label="Preview" ref={paneRef}>
       <div className="to-preview-bar">
         <span className="to-preview-title">
           <h2>{showingSigned ? 'Signed copy' : 'Original quote'}</h2>
@@ -26,19 +28,19 @@ export default function PreviewPane({ quote }: { quote: Quote }) {
           </button>
         ) : null}
       </div>
-      {showingSigned ? <SignedView quoteId={quote.id} uploadedOn={signed?.uploadedOn ?? ''} /> : <QuoteView quote={quote} />}
+      {showingSigned ? <SignedView quoteId={quote.id} uploadedOn={signed?.uploadedOn ?? ''} zoomParam={zoomParam} /> : <QuoteView quote={quote} zoomParam={zoomParam} />}
     </section>
   )
 }
 
-function QuoteView({ quote }: { quote: Quote }) {
+function QuoteView({ quote, zoomParam }: { quote: Quote; zoomParam: string | null }) {
   const preview = useQuotePreview(quote, 300)
   if (preview.error) return <p className="to-preview-empty">The quote could not be shown: {preview.error}</p>
-  if (!preview.url) return <p className="to-preview-empty muted">Building the quote…</p>
-  return <iframe className="to-preview-frame" title="Quote PDF" src={`${preview.url}#toolbar=0&navpanes=0&view=FitH`} />
+  if (!preview.url || !zoomParam) return <p className="to-preview-empty muted">Building the quote…</p>
+  return <iframe key={preview.url + zoomParam} className="to-preview-frame" title="Quote PDF" src={`${preview.url}#toolbar=0&navpanes=0&${zoomParam}`} />
 }
 
-function SignedView({ quoteId, uploadedOn }: { quoteId: string; uploadedOn: string }) {
+function SignedView({ quoteId, uploadedOn, zoomParam }: { quoteId: string; uploadedOn: string; zoomParam: string | null }) {
   const [file, setFile] = useState<{ url: string; type: string } | null | 'missing'>(null)
 
   // read the file kept in this browser; re-read when another copy is uploaded (the upload day or the quote changes)
@@ -60,5 +62,6 @@ function SignedView({ quoteId, uploadedOn }: { quoteId: string; uploadedOn: stri
   if (file === null) return <p className="to-preview-empty muted">Opening the signed copy…</p>
   if (file === 'missing') return <p className="to-preview-empty muted"><Icon name="alert" size={16} /> The signed file is not in this browser any more. Upload it again.</p>
   if (file.type.startsWith('image/')) return <div className="to-preview-image"><img src={file.url} alt="Signed quote" /></div>
-  return <iframe className="to-preview-frame" title="Signed quote" src={`${file.url}#toolbar=0&navpanes=0&view=FitH`} />
+  if (!zoomParam) return <p className="to-preview-empty muted">Opening the signed copy…</p>
+  return <iframe key={file.url + zoomParam} className="to-preview-frame" title="Signed quote" src={`${file.url}#toolbar=0&navpanes=0&${zoomParam}`} />
 }

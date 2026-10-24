@@ -12,3 +12,17 @@ export function useExtras(): [Extras, (next: Extras) => void] {
   }, [])
   return [extras, save]
 }
+
+const HIDE_DEMO_KEY = 'archii-hide-demo'
+
+/** Whether Today hides its demo data and shows only your real orders, remembered in this browser. */
+export function useHideDemo(): [boolean, (hide: boolean) => void] {
+  const [hide, setHide] = useState<boolean>(() => {
+    try { return window.localStorage.getItem(HIDE_DEMO_KEY) === '1' } catch { return false }
+  })
+  const save = useCallback((next: boolean) => {
+    setHide(next)
+    try { window.localStorage.setItem(HIDE_DEMO_KEY, next ? '1' : '0') } catch { /* private window: not remembered */ }
+  }, [])
+  return [hide, save]
+}

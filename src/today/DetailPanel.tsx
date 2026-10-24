@@ -1,6 +1,7 @@
 import { Icon } from '../shell/Icon'
 import { JourneyBar } from './JourneyBar'
 import { Picture, Vehicle } from './Pictures'
+import { PhotoCollage } from './PhotoCollage'
 import { barFor, estimateFor, progressNote, splitStops, stopsFor, type MapView, type Shipment, type Stop } from './logic'
 
 export type DetailTab = 'overview' | 'timeline' | 'docs'
@@ -58,10 +59,12 @@ interface Props {
   today: string
   tab: DetailTab
   onTab: (t: DetailTab) => void
+  /** Real orders: mark the shop's confirmation by hand (true) or take it back (false). */
+  onConfirm?: (ship: Shipment, confirmed: boolean) => void
 }
 
 /** The panel under the map: what the selected shipment is, where it is, what happened and what comes next. */
-export function DetailPanel({ ship, view, today, tab, onTab }: Props) {
+export function DetailPanel({ ship, view, today, tab, onTab, onConfirm }: Props) {
   const bar = barFor(ship, view)
   const note = progressNote(ship, today)
   const est = estimateFor(ship)
@@ -73,8 +76,17 @@ export function DetailPanel({ ship, view, today, tab, onTab }: Props) {
       <Tabs tab={tab} onTab={onTab} />
 
       <div className="row detail-head">
-        <h2 className="mono detail-id">{ship.id}</h2>
+        <h2 className={ship.real ? 'detail-id' : 'mono detail-id'}>{ship.title ?? ship.id}</h2>
+        {ship.subtitle ? <span className="muted small">{ship.subtitle}</span> : null}
         <span className={'stat stat-lg c-' + ship.chip}>{ship.status}</span>
+        {ship.real ? <span className="chip chip-sm c-ok">Real</span> : null}
+        <span className="grow" />
+        {ship.real && onConfirm && ship.state === 'ordered' ? (
+          <button type="button" className="btn btn-sm to-confirm" onClick={() => onConfirm(ship, true)} title="The shop confirmed the order (Gmail will do this by itself later)"><Icon name="check" size={14} />Mark confirmed</button>
+        ) : null}
+        {ship.real && onConfirm && ship.state === 'confirmed' && ship.confirmedBy === 'manual' ? (
+          <button type="button" className="btn btn-sm" onClick={() => onConfirm(ship, false)}><Icon name="undo" size={14} />Undo confirmed</button>
+        ) : null}
       </div>
 
       <div className="dock-body">
@@ -82,16 +94,13 @@ export function DetailPanel({ ship, view, today, tab, onTab }: Props) {
           <>
             <div className="ov">
               <div className="ov-vehicle">
-                <span className="vehicle k-gold"><Vehicle name={ship.vehicle} /></span>
+                {ship.items.some((i) => i.photo) ? <PhotoCollage photos={ship.items.map((i) => i.photo).filter((p): p is string => Boolean(p))} size={120} /> : <span className="vehicle k-gold"><Vehicle name={ship.vehicle} /></span>}
                 <p className="strong ov-carrier">{ship.carrier}</p>
                 <p className="muted small">{ship.service}</p>
               </div>
 
               <div className="ov-route">
-                <div className="row between baseline">
-                  <span className="strong">Route</span>
-                  <span className="muted tiny upper">{note.label} <strong className="ink">{note.value}</strong></span>
-                </div>
+                <span className="strong">Route</span>
                 <JourneyBar legs={bar.legs} columns={bar.columns} aria={bar.aria} big />
                 <p className="small strong">{thai ? ship.thaiText : ship.legText}</p>
                 <div className="stops">{history.map((s) => <StopRow key={s.name} stop={s} />)}</div>
@@ -104,6 +113,7 @@ export function DetailPanel({ ship, view, today, tab, onTab }: Props) {
               </div>
 
               <div className="ov-side">
+                <span className="muted tiny upper ov-note">{note.label} <strong className="ink">{note.value}</strong></span>
                 <div className="tile-box">
                   <span className="row between"><span className="muted"><Icon name="clock" size={16} /></span><span className={'strong small ' + EST_CLASS[est.tone]}>{est.tag}</span></span>
                   <span className="small strong">Estimate</span>
@@ -121,7 +131,7 @@ export function DetailPanel({ ship, view, today, tab, onTab }: Props) {
               <span className="muted small strong">In this shipment</span>
               {ship.items.map((it) => (
                 <span key={it.name} className="chip c-muted chip-item">
-                  <span className="thumb thumb-sm k-gold"><Picture name={it.picture} /></span>
+                  {it.photo ? <img className="thumb thumb-sm thumb-photo" src={it.photo} alt="" /> : <span className="thumb thumb-sm k-gold"><Picture name={it.picture} /></span>}
                   {it.name}
                 </span>
               ))}

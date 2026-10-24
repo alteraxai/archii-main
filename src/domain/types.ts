@@ -46,6 +46,9 @@ export interface QuoteItem {
   orderedOn?: string
   /** The shop's own order number, typed in when the item is marked as ordered. Used later to match the confirmation email. */
   vendorOrderNo?: string
+  /** ISO date the shop confirmed the order, and how we know: pressed by hand, or read from the shop's email (Gmail, later). */
+  confirmedOn?: string
+  confirmedBy?: 'manual' | 'email'
 }
 
 /** What a new quote starts with for payment and signature: set once, reused for every new quote. */

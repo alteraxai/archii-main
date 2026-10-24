@@ -6,7 +6,8 @@ export type PictureName =
 export type VehicleName = 'van' | 'truck' | 'ship'
 
 /** Where a package is on its way from the vendor to the Portland forwarder. */
-export type PackageState = 'label' | 'appt' | 'transit' | 'scheduled' | 'delivered' | 'received'
+/** ordered = bought, waiting for the shop's confirmation email; confirmed = the shop confirmed, nothing shipped yet. */
+export type PackageState = 'ordered' | 'confirmed' | 'label' | 'appt' | 'transit' | 'scheduled' | 'delivered' | 'received'
 
 /** Where a piece of news came from. */
 export type EventSource = 'mail' | 'bolt' | 'truck' | 'warehouse'

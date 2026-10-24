@@ -35,6 +35,8 @@ interface PackageStateInfo {
 }
 
 const PACKAGE_STATES: Record<PackageState, PackageStateInfo> = {
+  ordered: { label: 'Waiting for confirmation', chip: 'medium', tone: 'me', etaLabel: 'Ordered', group: 'moving', note: 'Waiting for the shop’s confirmation email' },
+  confirmed: { label: 'Confirmed', chip: 'transit', tone: 'ok', etaLabel: 'Ordered', group: 'moving', note: '' },
   transit: { label: 'In transit', chip: 'transit', tone: 'ok', etaLabel: 'ETA', group: 'moving' },
   scheduled: { label: 'Delivery booked', chip: 'transit', tone: 'ok', etaLabel: 'Delivery', group: 'moving' },
   appt: { label: 'Book delivery', chip: 'medium', tone: 'me', etaLabel: 'ETA', group: 'problem', note: 'Carrier needs a delivery appointment' },
@@ -85,9 +87,20 @@ export interface Shipment {
   fromWho: string
   project: string
   quote: string
-  items: { picture: PictureName; name: string }[]
+  items: { picture: PictureName; name: string; photo?: string }[]
   events: TimelineEvent[]
   docs: DocRow[]
+  /** A real order from your quotes (not demo data), its photo, and where it came from (to mark it confirmed). */
+  real?: boolean
+  photo?: string
+  quoteId?: string
+  itemIds?: string[]
+  /** Real orders: a readable name ("RH · 3 items") and a second line (the shop's order number) instead of the id. */
+  title?: string
+  subtitle?: string
+  /** Real orders: how many pieces, and how the shop's confirmation was recorded. */
+  pieces?: number
+  confirmedBy?: 'manual' | 'email'
   orderDate?: string
   vendorOrderNo?: string
   tracking?: string
@@ -194,7 +207,7 @@ const TH_LEGS: LegDef[] = [['ship', 'Arriving'], ['shield', 'Customs'], ['truck'
 
 /** For a package: [step, share of that step done]. null = use the tracked share of the trip. */
 const US_POSITION: Record<PackageState, readonly [number, number | null]> = {
-  label: [1, 0.04], appt: [1, 0.04], transit: [1, null], scheduled: [1, null], delivered: [2, 0.5], received: [3, 1],
+  ordered: [0, 0.15], confirmed: [0, 0.45], label: [1, 0.04], appt: [1, 0.04], transit: [1, null], scheduled: [1, null], delivered: [2, 0.5], received: [3, 1],
 }
 
 function legBar(defs: LegDef[], index: number, progress: number, tone: MarkTone): Leg[] {
@@ -242,6 +255,13 @@ export interface Card {
   problem: boolean
   /** Which section of the World view it belongs to: 0 waiting in Portland, 1 on the ocean, 2 in Thailand. */
   worldSection: number
+  real: boolean
+  /** What the card is called, and the line under it (real orders); demo cards use their id. */
+  title: string
+  subtitle?: string
+  photo?: string
+  /** Photos of every item in it (real orders), for the collage. */
+  photos: string[]
 }
 
 export function cardOf(s: Shipment, view: MapView, today: string): Card {
@@ -252,6 +272,7 @@ export function cardOf(s: Shipment, view: MapView, today: string): Card {
     legs: bar.legs, columns: bar.columns, legAria: bar.aria, legText: view === 'th' && s.thaiText ? s.thaiText : s.legText,
     quote: s.quote, project: s.project, arrived: s.group === 'arrived', problem: s.group === 'problem',
     worldSection: s.kind === 'container' ? (s.progress === 0 && s.legIndex === 1 ? 0 : s.legIndex) : 0,
+    real: Boolean(s.real), title: s.title ?? s.id, subtitle: s.subtitle, photo: s.photo, photos: s.items.map((i) => i.photo).filter((p): p is string => Boolean(p)),
   }
 }
 
@@ -296,7 +317,9 @@ export function groupCards(cards: Card[], view: MapView): CardGroup[] {
         stat: `${items.filter((c) => c.arrived).length} of ${items.length} at forwarder`,
       }),
     )
-    groups.sort((a, b) => b.problems - a.problems)
+    // your real orders first, then the quotes with the most problems
+    const real = (g: CardGroup) => (g.cards.some((c) => c.real) ? 1 : 0)
+    groups.sort((a, b) => real(b) - real(a) || b.problems - a.problems)
     return groups.length ? groups : [group({ key: 'none', title: 'In the USA', cards: [], emptyText: 'Nothing matches' })]
   }
   const defs: [string, IconName, CardGroup['tone'], string][] = [
@@ -314,6 +337,21 @@ export interface Stop { name: string; sub: string; date: string; state: StopStat
 /** Checkpoints of a shipment's route, in order, each with its date and state. */
 export function stopsFor(s: Shipment, today: string): Stop[] {
   if (s.kind === 'container') return (s.containerStops ?? []).map((c) => ({ ...c }))
+  if (s.state === 'ordered' || s.state === 'confirmed') {
+    const confirmed = s.state === 'confirmed'
+    return [
+      { name: 'Ordered', sub: `${s.fromWho}${s.vendorOrderNo ? ` · order ${s.vendorOrderNo}` : ''}`, date: s.orderDate ?? '', state: 'done' },
+      {
+        name: 'Confirmed by the shop',
+        sub: confirmed ? s.service : s.tone === 'hi' ? s.note : 'Waiting for the confirmation email',
+        date: confirmed ? s.shipDate || '' : s.tone === 'hi' ? 'Overdue' : '—',
+        state: confirmed ? 'done' : s.tone === 'hi' ? 'warn' : 'now',
+      },
+      { name: 'Shipped', sub: 'The shipping email brings the carrier and tracking number', date: '—', state: 'todo' },
+      { name: 'Delivered to Portland', sub: 'Forwarder warehouse, Portland OR', date: '—', state: 'todo' },
+      { name: 'Confirmed by forwarder', sub: 'Waits for the forwarder’s email', date: '—', state: 'todo' },
+    ]
+  }
   const state = s.state
   const received = s.group === 'arrived'
   const delivered = state === 'delivered'
