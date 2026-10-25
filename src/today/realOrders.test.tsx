@@ -6,6 +6,7 @@ import { setConfirmed, setOrdered } from '../orders/orders'
 import { DetailPanel } from './DetailPanel'
 import { cardOf, groupCards, pipeline, stopsFor } from './logic'
 import { CONFIRM_DAYS, realShipments, withRealOrders } from './realOrders'
+import { dayAndTime } from './extras'
 import { DEMO_ORDERS } from '../demo/demoTracking'
 
 const SIGNED: SignedCopy = { name: 'signed.pdf', type: 'application/pdf', size: 1000, uploadedOn: '2026-10-01' }
@@ -80,9 +81,37 @@ describe('real orders on Today', () => {
 
   it('puts the newest order first, so Today opens on it', () => {
     let q = readyQuote()
-    q = setOrdered(q, q.items[0].id, true, '2026-10-21', 'RH-OLD')
-    q = setOrdered(q, q.items[2].id, true, '2026-10-22', 'CB-NEW')
+    q = setOrdered(q, q.items[0].id, true, '2026-10-21', 'RH-OLD', '2026-10-21T09:00:00.000Z')
+    q = setOrdered(q, q.items[2].id, true, '2026-10-22', 'CB-NEW', '2026-10-22T09:00:00.000Z')
     expect(realShipments([q], '2026-10-22').map((s) => s.id)).toEqual(['CB-NEW', 'RH-OLD'])
+    // on the same day, the one ordered later comes first, even from a lower quote number
+    let a = { ...readyQuote(), id: 'qa', quoteNumber: 'AS-2026-103' }
+    let b = { ...readyQuote(), id: 'qb', quoteNumber: 'AS-2026-104' }
+    a = setOrdered(a, a.items[0].id, true, '2026-10-23', 'A-1', '2026-10-23T08:00:00.000Z')
+    b = setOrdered(b, b.items[0].id, true, '2026-10-23', 'B-1', '2026-10-23T15:30:00.000Z')
+    const ships = realShipments([a, b], '2026-10-23')
+    expect(ships.map((s) => s.id)).toEqual(['B-1', 'A-1'])
+    expect(groupCards(ships.map((s) => cardOf(s, 'us', '2026-10-23')), 'us')[0].title).toBe('AS-2026-104')
+    // older orders with only the day: anything with a time that day is newer, then the higher quote number
+    let c = { ...readyQuote(), id: 'qc', quoteNumber: 'AS-2026-105' }
+    c = { ...c, items: c.items.map((it, i) => (i === 0 ? { ...it, orderedOn: '2026-10-23', vendorOrderNo: 'C-1' } : it)) }
+    expect(realShipments([a, c], '2026-10-23').map((s) => s.id)).toEqual(['A-1', 'C-1'])
+    const oldA = { ...a, items: a.items.map((it) => ({ ...it, orderedAt: undefined })) }
+    expect(realShipments([oldA, c], '2026-10-23').map((s) => s.id)).toEqual(['C-1', 'A-1'])
+  })
+
+  it('shows the time an order was marked in US Pacific time, when it was kept', () => {
+    // 08:05 on Oct 24 in Thailand is 6:05 PM on Oct 23 in California (daylight time, UTC-7)
+    const at = '2026-10-24T01:05:00.000Z'
+    expect(dayAndTime('2026-10-24', at)).toBe('Oct 23 · 6:05 PM PT')
+    expect(dayAndTime('2026-12-01', '2026-12-01T20:00:00.000Z')).toBe('Dec 1 · 12:00 PM PT')
+    expect(dayAndTime('2026-10-23')).toBe('Oct 23')
+    let q = readyQuote()
+    q = setOrdered(q, q.items[0].id, true, '2026-10-24', 'RH-T', at)
+    const ship = realShipments([q], '2026-10-24')[0]
+    expect(ship.etaText).toBe('Oct 23 · 6:05 PM PT')
+    expect(ship.orderDate).toBe('Oct 23 · 6:05 PM PT')
+    expect(ship.events.at(-1)?.date).toBe('Oct 23 · 6:05 PM PT')
   })
 
   it('puts the real quote group first in the list, tagged as real', () => {

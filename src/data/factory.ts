@@ -85,8 +85,9 @@ export function cloneAsNew(q: Quote): Quote {
     quoteNumber: '',
     issueDate,
     expiryDate: addDays(issueDate, 30),
-    items: q.items.map((i) => ({ ...i, id: uid(), orderedOn: undefined, vendorOrderNo: undefined, confirmedOn: undefined, confirmedBy: undefined })),
+    items: q.items.map((i) => ({ ...i, id: uid(), orderedOn: undefined, orderedAt: undefined, vendorOrderNo: undefined, confirmedOn: undefined, confirmedBy: undefined })),
     signedCopy: undefined,
+    depositReceipt: undefined,
     terms: q.terms.map((t) => ({ ...t, id: uid(), bullets: [...t.bullets] })),
     createdAt: now,
     updatedAt: now,
@@ -110,12 +111,13 @@ export function reviseQuote(q: Quote): { old: Quote; next: Quote } {
     next: {
       ...copy,
       items: copy.items.map((it, i) => ({
-        ...it, orderedOn: q.items[i]?.orderedOn, vendorOrderNo: q.items[i]?.vendorOrderNo, confirmedOn: q.items[i]?.confirmedOn, confirmedBy: q.items[i]?.confirmedBy,
+        ...it, orderedOn: q.items[i]?.orderedOn, orderedAt: q.items[i]?.orderedAt, vendorOrderNo: q.items[i]?.vendorOrderNo, confirmedOn: q.items[i]?.confirmedOn, confirmedBy: q.items[i]?.confirmedBy,
       })),
       quoteNumber: q.quoteNumber,
       revision: q.revision + 1,
       depositPaid: q.depositPaid,
       depositPaidDate: q.depositPaidDate,
+      depositReceipt: q.depositReceipt,
     },
   }
 }

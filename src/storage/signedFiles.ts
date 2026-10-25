@@ -16,6 +16,14 @@ export function checkSignedFile(file: { name: string; type: string; size: number
   return null
 }
 
+/** Deposit slips, in the same store under their own keys ("receipt:<quote id>:<time>"), so a revision can keep pointing at one. */
+export const receiptFiles = {
+  newKey: (quoteId: string) => `receipt:${quoteId}:${Date.now()}`,
+  put: (key: string, file: Blob) => set(key, file, store),
+  get: (key: string) => get<Blob>(key, store),
+  remove: (key: string) => del(key, store),
+}
+
 export const signedFiles = {
   put: (quoteId: string, file: Blob) => set(quoteId, file, store),
   get: (quoteId: string) => get<Blob>(quoteId, store),

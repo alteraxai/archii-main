@@ -5,7 +5,7 @@ import { withStatusDefaults } from '../domain/status'
 import type { Quote, SignedCopy } from '../domain/types'
 import { ToOrderPage } from './ToOrderPage'
 import {
-  buyLink, optionsOf, orderCases, otherQuoteInFileName, quickAmounts, sessionsFor, setOrdered, sortForPicker, STAGE_LABEL, toOrderCounts, toOrderProjects, withDepositPaid, withoutSignedCopy, withSignedCopy,
+  buyLink, optionsOf, orderCases, otherQuoteInFileName, quickAmounts, searchCases, sessionsFor, setOrdered, sortForPicker, splitDone, STAGE_LABEL, toOrderCounts, toOrderProjects, withDepositPaid, withDepositReceipt, withoutSignedCopy, withSignedCopy,
 } from './orders'
 
 const SIGNED: SignedCopy = { name: 'AS-signed.pdf', type: 'application/pdf', size: 120000, uploadedOn: '2026-10-02' }
@@ -97,6 +97,17 @@ describe('signed copy and deposit', () => {
     expect(withSignedCopy(sent, SIGNED)).toMatchObject({ status: 'accepted', acceptedOn: '2026-10-02', signedCopy: SIGNED })
     const earlier = ready('AS-2026-121', { signedCopy: undefined, acceptedOn: '2026-09-15' })
     expect(withSignedCopy(earlier, SIGNED).acceptedOn).toBe('2026-09-15')
+  })
+
+  it('the deposit slip is optional: added or taken off without changing the stage, and kept by a revision', () => {
+    const slip = { key: 'receipt:x:1', name: 'slip.jpg', type: 'image/jpeg', size: 2000, uploadedOn: '2026-10-03' }
+    const partly = quote('AS-2026-125', { status: 'accepted', acceptedOn: '2026-10-01', signedCopy: SIGNED, depositPaid: 0 })
+    const withSlip = withDepositReceipt(partly, slip)
+    expect(withSlip.depositReceipt).toEqual(slip)
+    expect(one(withSlip).stage).toBe(one(partly).stage)
+    expect(withDepositReceipt(withSlip, undefined).depositReceipt).toBeUndefined()
+    expect(reviseQuote(withSlip).next.depositReceipt).toEqual(slip)
+    expect(cloneAsNew(withSlip).depositReceipt).toBeUndefined()
   })
 
   it('removing the signed copy sends the quote back to "needs signed copy"', () => {
@@ -211,6 +222,34 @@ describe('what the extension shows on the shop page', () => {
     expect(sessions.map((s) => s.name)).toEqual(['Sofa', 'Rug']) // nothing from the quote that is still waiting for its signature
     expect(sessions[0]).toMatchObject({ number: 'AS-2026-150', quantity: 1, options: [{ label: 'Finish', value: 'Walnut' }], quotedUsd: 1899, regularUsd: 2499, pricedOn: '2026-10-12', madeOn: q.createdAt.slice(0, 10) })
     expect(JSON.stringify(sessions)).not.toMatch(/Customer|unitPrice|100000/)
+  })
+})
+
+describe('the list of quotes', () => {
+  const allOrdered = (q: Quote) => q.items.reduce((acc, it) => setOrdered(acc, it.id, true, '2026-10-05'), q)
+  const cases = orderCases([
+    quote('AS-2026-201', { issueDate: '2026-10-20' }),
+    ready('AS-2026-202', { issueDate: '2026-10-21' }),
+    allOrdered(ready('AS-2026-203', { issueDate: '2026-10-01' })),
+    allOrdered(ready('AS-2026-204', { issueDate: '2026-10-15' })),
+  ])
+
+  it('keeps the date printed on the quote', () => {
+    expect(cases.find((c) => c.number === 'AS-2026-201')?.issueDate).toBe('2026-10-20')
+  })
+
+  it('puts quotes with everything ordered apart, newest first', () => {
+    const { open, done } = splitDone(cases)
+    expect(open.map((c) => c.number)).toEqual(['AS-2026-201', 'AS-2026-202'])
+    expect(done.map((c) => c.number)).toEqual(['AS-2026-204', 'AS-2026-203'])
+  })
+
+  it('finds quotes by number, customer or item, every word counting', () => {
+    expect(searchCases(cases, '').length).toBe(4)
+    expect(searchCases(cases, 'as-2026-202').map((c) => c.number)).toEqual(['AS-2026-202'])
+    expect(searchCases(cases, 'customer as-2026-203').map((c) => c.number)).toEqual(['AS-2026-203'])
+    expect(searchCases(cases, 'west elm rug').length).toBe(4)
+    expect(searchCases(cases, 'nothing like this')).toEqual([])
   })
 })
 

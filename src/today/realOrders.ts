@@ -6,7 +6,7 @@
 import type { Quote } from '../domain/types'
 import type { PipeStage, Shipment } from './logic'
 import { dayNum } from './logic'
-import { shortDate } from './extras'
+import { dayAndTime, shortDate } from './extras'
 import { orderCases, type ToOrderItem } from '../orders/orders'
 
 /** Days to wait for a shop's confirmation email before it counts as a problem. */
@@ -55,6 +55,9 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
 function shipmentOf(b: Bundle, today: string, id: string): Shipment {
   const orderedOn = b.items.map((i) => i.orderedOn ?? today).sort()[0]
+  // the time of the last item marked in this order, when it was kept
+  const last = [...b.items].sort((x, y) => (x.orderedAt ?? x.orderedOn ?? '').localeCompare(y.orderedAt ?? y.orderedOn ?? '')).slice(-1)[0]
+  const orderedText = dayAndTime(last?.orderedOn ?? orderedOn, last?.orderedAt)
   const confirmedOn = b.items.every((i) => i.confirmedOn) ? b.items.map((i) => i.confirmedOn as string).sort().slice(-1)[0] : undefined
   const byEmail = b.items.every((i) => i.confirmedBy === 'email')
   const waited = dayNum(today) - dayNum(orderedOn)
@@ -80,7 +83,7 @@ function shipmentOf(b: Bundle, today: string, id: string): Shipment {
     service: confirmedOn ? (byEmail ? 'Confirmed by the shop’s email' : 'Confirmed by hand') : b.orderNo ? `Order #${b.orderNo}` : 'Order no. not added',
     title: `${b.brand} · ${plural(b.items.length, 'item')}`,
     subtitle: b.orderNo ? `Order #${b.orderNo}` : 'Order no. not added',
-    etaText: shortDate(orderedOn),
+    etaText: orderedText,
     etaLabel: 'Ordered',
     note: confirmedOn ? '' : late ? `No confirmation email after ${plural(waited, 'day')}. Check with ${b.brand}.` : 'Waiting for the shop’s confirmation email',
     legText: confirmedOn ? `${b.brand} · waiting to ship` : `${b.brand} · waiting for the confirmation email`,
@@ -91,10 +94,10 @@ function shipmentOf(b: Bundle, today: string, id: string): Shipment {
     items: b.items.map((i) => ({ picture: 'container' as const, name: `${i.name}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`, photo: i.imageDataUrl })),
     events: [
       ...(confirmedOn ? [{ date: shortDate(confirmedOn), text: byEmail ? 'Order confirmed by the shop’s email' : 'Order marked confirmed', sourceLabel: byEmail ? 'Email' : 'You', icon: 'mail' as const }] : []),
-      { date: shortDate(orderedOn), text: `Ordered from ${b.brand}${b.orderNo ? ` · order ${b.orderNo}` : ''}`, sourceLabel: 'You', icon: 'mail' as const },
+      { date: orderedText, text: `Ordered from ${b.brand}${b.orderNo ? ` · order ${b.orderNo}` : ''}`, sourceLabel: 'You', icon: 'mail' as const },
     ],
     docs: [{ icon: 'receipt', name: 'Signed quote', from: `To order page · ${b.number}` }],
-    orderDate: shortDate(orderedOn),
+    orderDate: orderedText,
     vendorOrderNo: b.orderNo,
     shipDate: confirmedOn ? shortDate(confirmedOn) : '',
     mapId: '',
@@ -108,7 +111,7 @@ function shipmentOf(b: Bundle, today: string, id: string): Shipment {
   }
 }
 
-/** Every real order as a Today shipment, most urgent first, then the newest order first. The card title is the shop's order number when there is one. */
+/** Every real order as a Today shipment, the one ordered last first (late ones show in red wherever they are). The card title is the shop's order number when there is one. */
 export function realShipments(quotes: Quote[], today: string): Shipment[] {
   const seen = new Set<string>()
   const list = bundles(quotes)
@@ -118,10 +121,10 @@ export function realShipments(quotes: Quote[], today: string): Shipment[] {
     seen.add(id)
     return shipmentOf(b, today, id)
   })
-  const rank = (s: Shipment) => (s.group === 'problem' ? 0 : s.state === 'ordered' ? 1 : 2)
-  const orderedOn = new Map(list.map((b, i) => [out[i].id, b.items.map((it) => it.orderedOn ?? today).sort()[0]]))
-  const newest = (a: Shipment, b: Shipment) => (orderedOn.get(b.id) ?? '').localeCompare(orderedOn.get(a.id) ?? '')
-  return out.sort((a, b) => rank(a) - rank(b) || newest(a, b))
+  // the moment of the newest item in each order. Items marked before the time was kept only have the day: they count as
+  // the start of that day (so anything with a time that day is newer), and between those the higher quote number is newer.
+  const when = new Map(list.map((b, i) => [out[i].id, b.items.map((it) => it.orderedAt ?? it.orderedOn ?? today).sort().slice(-1)[0]]))
+  return out.sort((a, b) => (when.get(b.id) ?? '').localeCompare(when.get(a.id) ?? '') || b.quote.localeCompare(a.quote, 'en', { numeric: true }))
 }
 
 /** The bottom status bar with your real orders added to its first step ("Ordered · waiting to ship"). */

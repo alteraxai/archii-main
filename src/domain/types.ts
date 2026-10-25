@@ -44,6 +44,8 @@ export interface QuoteItem {
   pricedOn?: string
   /** ISO date this item was marked as ordered from the shop (set on the To order page). */
   orderedOn?: string
+  /** The moment it was marked as ordered (ISO date and time), so the newest order can come first on Today. */
+  orderedAt?: string
   /** The shop's own order number, typed in when the item is marked as ordered. Used later to match the confirmation email. */
   vendorOrderNo?: string
   /** ISO date the shop confirmed the order, and how we know: pressed by hand, or read from the shop's email (Gmail, later). */
@@ -97,6 +99,11 @@ export interface SignedCopy {
   uploadedOn: string
 }
 
+/** A photo (or PDF) of the bank slip for the deposit. Optional. The file is kept apart under `key` (see storage/signedFiles.ts). */
+export interface DepositReceipt extends SignedCopy {
+  key: string
+}
+
 /** Where a quote stands. Set by hand; nothing changes it automatically. */
 export type QuoteStatus = 'draft' | 'sent' | 'accepted' | 'rejected' | 'revised'
 
@@ -131,6 +138,8 @@ export interface Quote {
   acceptedOn: string
   /** Set once the signed copy has been uploaded on the To order page. */
   signedCopy?: SignedCopy
+  /** The customer's transfer slip for the deposit, when one was added. */
+  depositReceipt?: DepositReceipt
 }
 
 export interface LineResult {

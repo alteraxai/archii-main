@@ -1,7 +1,7 @@
 import { calculateTotals } from '../domain/calculate'
 import { round2 } from '../domain/money'
 import { depositInfo, type DepositInfo } from '../domain/status'
-import type { Quote, QuoteItem, QuoteStatus, SignedCopy } from '../domain/types'
+import type { DepositReceipt, Quote, QuoteItem, QuoteStatus, SignedCopy } from '../domain/types'
 
 /**
  * The link between Quotes and ordering: which quotes are waiting for a signed copy, for the deposit, or are ready to be
@@ -26,6 +26,7 @@ export interface ToOrderItem {
   /** The shop's regular (before sale) price, when the page showed one. */
   regularUsd?: number
   orderedOn?: string
+  orderedAt?: string
   vendorOrderNo?: string
   confirmedOn?: string
   confirmedBy?: 'manual' | 'email'
@@ -48,6 +49,8 @@ export interface OrderCase {
   signed?: SignedCopy
   /** The day the quote was made (a fallback for the price date of items captured before dates were saved). */
   madeOn: string
+  /** The date printed on the quote (ISO), shown in the list of quotes. */
+  issueDate: string
   deposit: DepositInfo
   /** The deposit percentage on the quote, and what the whole quote comes to (THB), for the quick amount buttons. */
   depositPercent: number
@@ -62,7 +65,7 @@ export type ToOrderProject = OrderCase
 const toItem = (i: QuoteItem): ToOrderItem => ({
   id: i.id, name: i.name.trim() || 'Unnamed item', brand: i.brand.trim(), spec: i.spec.trim(), finish: i.finish.trim(), quantity: i.quantity,
   imageDataUrl: i.imageDataUrl, sourceUrl: i.sourceUrl?.trim() || undefined, options: i.options, quotedUsd: i.pricing?.retailUsd || undefined, pricedOn: i.pricedOn, regularUsd: i.regularUsd,
-  orderedOn: i.orderedOn, vendorOrderNo: i.vendorOrderNo, confirmedOn: i.confirmedOn, confirmedBy: i.confirmedBy,
+  orderedOn: i.orderedOn, orderedAt: i.orderedAt, vendorOrderNo: i.vendorOrderNo, confirmedOn: i.confirmedOn, confirmedBy: i.confirmedBy,
 })
 
 /** A quote row with something in it: a name, a brand, a link, a photo or a price. */
@@ -113,6 +116,7 @@ export function orderCases(quotes: Quote[]): OrderCase[] {
       status: source.status,
       signed: source.signedCopy,
       madeOn: source.createdAt.slice(0, 10),
+      issueDate: source.issueDate || source.createdAt.slice(0, 10),
       deposit,
       depositPercent: source.depositPercent,
       netTotal: calculateTotals(source).netTotal,
@@ -138,6 +142,24 @@ const STAGE_RANK: Record<OrderStage, number> = { ready: 0, deposit: 1, sign: 2, 
 export const sortForPicker = (cases: OrderCase[]): OrderCase[] =>
   [...cases].sort((a, b) => STAGE_RANK[a.stage] - STAGE_RANK[b.stage] || a.number.localeCompare(b.number, 'en', { numeric: true }))
 
+/** The quotes whose number, customer or one of whose items matches the search (all of them for an empty search). */
+export function searchCases(cases: OrderCase[], query: string): OrderCase[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return cases
+  return cases.filter((c) => {
+    const text = [c.number, c.customer, ...[...c.pending, ...c.ordered].map((i) => `${i.name} ${i.brand}`)].join(' ').toLowerCase()
+    return words.every((w) => text.includes(w))
+  })
+}
+
+/** The list split in two: quotes still being worked on (signing, deposit, ordering) and quotes with everything ordered, newest first. */
+export function splitDone(cases: OrderCase[]): { open: OrderCase[]; done: OrderCase[] } {
+  return {
+    open: cases.filter((c) => c.stage !== 'done'),
+    done: cases.filter((c) => c.stage === 'done').sort((a, b) => b.issueDate.localeCompare(a.issueDate) || b.number.localeCompare(a.number, 'en', { numeric: true })),
+  }
+}
+
 export const STAGE_LABEL: Record<OrderStage, string> = {
   sign: 'Needs signed copy',
   deposit: 'Needs deposit',
@@ -162,6 +184,9 @@ export function withSignedCopy(quote: Quote, signed: SignedCopy): Quote {
 
 export const withoutSignedCopy = (quote: Quote): Quote => ({ ...quote, signedCopy: undefined })
 
+/** The quote with the deposit slip attached, or taken off (undefined). Optional: the deposit counts without one. */
+export const withDepositReceipt = (quote: Quote, receipt: DepositReceipt | undefined): Quote => ({ ...quote, depositReceipt: receipt })
+
 /** A quick button for the deposit step: what it is called and the amount it fills in. */
 export interface QuickAmount {
   key: string
@@ -185,12 +210,17 @@ export function withDepositPaid(quote: Quote, amount: number, date: string): Quo
   return { ...quote, depositPaid: paid, depositPaidDate: paid > 0 ? date : '' }
 }
 
-/** The quote with one item marked ordered (on a date, with the shop's order number if known) or put back to be ordered. */
-export function setOrdered(quote: Quote, itemId: string, ordered: boolean, onDate: string, vendorOrderNo?: string): Quote {
+/**
+ * The quote with one item marked ordered (on a date, with the shop's order number if known) or put back to be ordered.
+ * `at` is the moment it happened (ISO date and time), so the newest order comes first on Today.
+ */
+export function setOrdered(quote: Quote, itemId: string, ordered: boolean, onDate: string, vendorOrderNo?: string, at = new Date().toISOString()): Quote {
   return {
     ...quote,
     items: quote.items.map((i) =>
-      i.id === itemId ? { ...i, orderedOn: ordered ? onDate : undefined, vendorOrderNo: ordered ? vendorOrderNo?.trim() || undefined : undefined } : i,
+      i.id === itemId
+        ? { ...i, orderedOn: ordered ? onDate : undefined, orderedAt: ordered ? at : undefined, vendorOrderNo: ordered ? vendorOrderNo?.trim() || undefined : undefined }
+        : i,
     ),
   }
 }

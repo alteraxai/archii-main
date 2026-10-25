@@ -1,5 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { todayIso } from '../data/factory'
+import { dayAndTime } from '../today/extras'
+import { ReceiptBox } from './ReceiptBox'
 import { formatThb } from '../domain/money'
 import type { Quote } from '../domain/types'
 import { Icon } from '../shell/Icon'
@@ -11,8 +13,8 @@ import { MoneyInput } from '../ui/MoneyInput'
 import '../today/today.css'
 import './orders.css'
 import {
-  buyLink, orderCases, otherQuoteInFileName, quickAmounts, sessionsFor, setOrdered, sortForPicker, STAGE_LABEL, withDepositPaid, withoutSignedCopy, withSignedCopy,
-  type OrderSession, type OrderStage, type ToOrderItem,
+  buyLink, orderCases, otherQuoteInFileName, quickAmounts, searchCases, sessionsFor, setOrdered, sortForPicker, splitDone, STAGE_LABEL, withDepositPaid, withoutSignedCopy, withSignedCopy,
+  type OrderCase, type OrderSession, type OrderStage, type ToOrderItem,
 } from './orders'
 
 /** The PDF builder is large, so the preview loads only when this page is open. */
@@ -34,6 +36,29 @@ const STAGE_CHIP: Record<OrderStage, string> = { sign: 'c-high', deposit: 'c-med
 
 const kb = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
 
+/** The quote's date as it reads on the quote: "Oct 23, 2026". */
+const quoteDate = (iso: string) => {
+  const d = new Date(iso + 'T00:00:00Z')
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+}
+
+/** One quote in the list on the left. */
+function CaseButton({ c, on, onPick }: { c: OrderCase; on: boolean; onPick: (id: string) => void }) {
+  return (
+    <button type="button" className={'to-case' + (on ? ' to-case-on' : '') + (c.stage === 'done' ? ' to-case-done' : '')} onClick={() => onPick(c.quoteId)}>
+      <span className="row between">
+        <span className="strong mono">{c.number}</span>
+        <span className={'chip chip-sm ' + STAGE_CHIP[c.stage]}>{STAGE_LABEL[c.stage]}</span>
+      </span>
+      <span className="muted small ellipsis">{c.customer}{c.status === 'draft' ? ' · still a Draft' : c.status === 'sent' ? ' · Sent' : ''}</span>
+      <span className="row between small muted">
+        <span className="num">{quoteDate(c.issueDate)}</span>
+        {c.stage === 'ready' || c.stage === 'done' ? <span>{c.ordered.length} of {c.ordered.length + c.pending.length} ordered</span> : null}
+      </span>
+    </button>
+  )
+}
+
 /**
  * To order: pick a quote, upload the customer's signed copy, mark the deposit paid, then buy each item from its shop.
  * Items unlock only when both steps are done. Marking an item as ordered moves it to the folded "Ordered" list.
@@ -41,6 +66,7 @@ const kb = (bytes: number) => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1
 export function ToOrderPage() {
   const [quotes, setQuotes] = useState<Quote[] | null>(null)
   const [pickedId, setPickedId] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
   const [notice, setNotice] = useState('')
   const [askingFor, setAskingFor] = useState<string | null>(null)
   const [orderNo, setOrderNo] = useState('')
@@ -55,6 +81,7 @@ export function ToOrderPage() {
 
   const cases = useMemo(() => sortForPicker(orderCases(quotes ?? [])), [quotes])
   const current = cases.find((c) => c.quoteId === pickedId) ?? cases[0]
+  const { open: openCases, done: doneCases } = splitDone(searchCases(cases, search))
   const quote = quotes?.find((q) => q.id === current?.quoteId)
 
   /** Saves a changed quote and tells the Quotes page, so it never overwrites it later. */
@@ -161,19 +188,19 @@ export function ToOrderPage() {
         <aside className="card to-picker" aria-label="Quotes to work on">
           <div className="trk-title"><h2>Quotes</h2><span className="chip c-muted">{cases.length}</span></div>
           <p className="small muted">Pick the quote to work on. Every quote you have made is here: upload the customer's signed copy to start.</p>
+          <div className="to-search">
+            <label htmlFor="to-search" className="sr-only">Search quotes</label>
+            <span className="to-search-icon muted"><Icon name="search" size={15} /></span>
+            <input id="to-search" type="search" placeholder="Search number, customer, item" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
           <div className="to-picker-list">
             {quotes === null ? <p className="muted to-empty">Loading your quotes…</p> : null}
             {quotes !== null && cases.length === 0 ? <p className="muted to-empty">No quotes yet. Make a quote in Quotes and it appears here.</p> : null}
-            {cases.map((c) => (
-              <button key={c.quoteId} type="button" className={'to-case' + (c.quoteId === current?.quoteId ? ' to-case-on' : '')} onClick={() => setPickedId(c.quoteId)}>
-                <span className="row between">
-                  <span className="strong mono">{c.number}</span>
-                  <span className={'chip chip-sm ' + STAGE_CHIP[c.stage]}>{STAGE_LABEL[c.stage]}</span>
-                </span>
-                <span className="muted small ellipsis">{c.customer}{c.status === 'draft' ? ' · still a Draft' : c.status === 'sent' ? ' · Sent' : ''}</span>
-                {c.stage === 'ready' || c.stage === 'done' ? <span className="small muted">{c.ordered.length} of {c.ordered.length + c.pending.length} ordered</span> : null}
-              </button>
-            ))}
+            {cases.length > 0 && openCases.length + doneCases.length === 0 ? <p className="muted to-empty">No quote matches “{search}”.</p> : null}
+            {openCases.length > 0 ? <span className="to-divider to-list-head">In progress ({openCases.length})</span> : null}
+            {openCases.map((c) => <CaseButton key={c.quoteId} c={c} on={c.quoteId === current?.quoteId} onPick={setPickedId} />)}
+            {doneCases.length > 0 ? <span className="to-divider to-list-head">Done ({doneCases.length})</span> : null}
+            {doneCases.map((c) => <CaseButton key={c.quoteId} c={c} on={c.quoteId === current?.quoteId} onPick={setPickedId} />)}
           </div>
         </aside>
 
@@ -239,6 +266,7 @@ export function ToOrderPage() {
                         <span className="row wrap to-dep-done">
                           <span>Paid <span className="strong num">{formatThb(current.deposit.paid)} THB</span>{current.netTotal > 0 ? <> <span className="chip chip-sm c-ok to-pct">{paidShare(current.deposit.paid, current.netTotal)} of the total</span></> : null}{quote.depositPaidDate ? <> on <span className="strong">{longDate(quote.depositPaidDate)}</span></> : null}</span>
                           <button type="button" className="btn btn-sm" onClick={() => { setPaid(null); setEditingDeposit(current.quoteId) }}>Edit</button>
+                          <ReceiptBox quote={quote} onSave={save} onNotice={setNotice} />
                         </span>
                       ) : null}
                       {depositForm && !(current.deposit.state === 'paid' && editingDeposit !== current.quoteId) ? (
@@ -258,6 +286,7 @@ export function ToOrderPage() {
                               <span className="to-quick-amount num">{formatThb(q.amount)}</span>
                             </button>
                           ))}
+                          <ReceiptBox quote={quote} onSave={save} onNotice={setNotice} />
                         </span>
                       ) : null}
                     </>
@@ -304,7 +333,7 @@ function OrderedRow({ item, onUndo }: { item: ToOrderItem; onUndo: () => void })
       <Thumb item={item} />
       <div className="to-main">
         <span className="strong">{item.name}</span>
-        <span className="small muted">{[item.brand, `ordered ${item.orderedOn ?? ''}`, item.vendorOrderNo ? `order ${item.vendorOrderNo}` : ''].filter(Boolean).join(' · ')} · waiting for the confirmation email</span>
+        <span className="small muted">{[item.brand, `ordered ${item.orderedOn ? dayAndTime(item.orderedOn, item.orderedAt) : ''}`, item.vendorOrderNo ? `order ${item.vendorOrderNo}` : ''].filter(Boolean).join(' · ')} · waiting for the confirmation email</span>
       </div>
       <span className="to-qty nowrap muted">Quantity <span className="num">{item.quantity}</span></span>
       <span className="to-actions">

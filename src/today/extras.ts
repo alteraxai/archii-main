@@ -65,6 +65,20 @@ export function shortDate(iso: string): string {
   return `${MONTHS[m - 1]} ${d}`
 }
 
+/** The shops are in the USA, so order times read in US Pacific time (the forwarder is in Portland). */
+const US_TIME = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+
+/**
+ * A day and, when it is known, the time in US Pacific time: "Oct 23 · 6:32 PM PT" (the date is the US date then too).
+ * `at` is an ISO date and time; orders marked before the time was kept only have the day: "Oct 23".
+ */
+export function dayAndTime(day: string, at?: string): string {
+  const d = at ? new Date(at) : null
+  if (!d || Number.isNaN(d.getTime())) return shortDate(day)
+  const part = (type: string) => US_TIME.formatToParts(d).find((p) => p.type === type)?.value ?? ''
+  return `${part('month')} ${part('day')} · ${part('hour')}:${part('minute')} ${part('dayPeriod')} PT`
+}
+
 // ---------- idea 2: pressure ring ----------
 
 /** A shipment that is this many days late (or stuck) fills its ring completely. */

@@ -280,7 +280,7 @@
   /* timeline and documents tabs */
   .timeline, .docs { display: flex; flex-direction: column; gap: 12px; }
   .tl-row { display: flex; gap: 12px; align-items: flex-start; font-size: 13px; }
-  .tl-date { width: 52px; flex: none; }
+  .tl-date { min-width: 52px; flex: none; white-space: nowrap; }
   .doc-row { display: flex; gap: 12px; align-items: center; }
 
   /* where everything is */
