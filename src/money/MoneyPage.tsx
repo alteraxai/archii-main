@@ -81,6 +81,16 @@ export function MoneyPage() {
   const backupTimer = useRef<number | undefined>(undefined)
   /** The transfer under the pointer: its row lights up on both sides. */
   const [hot, setHot] = useState('')
+  /** The bills under End of this round: folded to one line until opened. */
+  const [billsOpen, setBillsOpen] = useState(false)
+  /** The money strip's animation: it runs once when the page opens, once along one arrow when money moves that way, and on hover.
+   *  `id` changes to start it again; `legs` is 'all' or the arrow (0 customers → Thailand, 1 Thailand → USA, 2 USA → shops). */
+  const [flowRun, setFlowRun] = useState<{ id: number; legs: 'all' | 0 | 1 | 2 }>({ id: 0, legs: 'all' })
+  const flowRunAt = useRef(0)
+  const runFlow = (legs: 'all' | 0 | 1 | 2) => {
+    flowRunAt.current = Date.now()
+    setFlowRun((r) => ({ id: r.id + 1, legs }))
+  }
   const importRef = useRef<HTMLInputElement>(null)
 
   const loadQuotes = useCallback(async () => {
@@ -92,11 +102,11 @@ export function MoneyPage() {
   useEffect(() => {
     void (async () => {
       const [loaded, list] = await Promise.all([moneyStore.load(), browserQuotes.list()])
-      const { book: saved, notes } = loaded.entries.length > 0 ? repairBook(loaded) : { book: loaded, notes: [] }
+      // the one-time repairs happen quietly (the user does not want a notice for them)
+      const saved = loaded.entries.length > 0 ? repairBook(loaded).book : loaded
       // The first time: every quote already in the generator is a test, so none of it counts as real money.
       if (saved.testQuotes === undefined) saved.testQuotes = appNumbers(list)
       if (saved !== loaded || loaded.testQuotes === undefined) await moneyStore.save(saved)
-      if (notes.length) setNotice(notes.join(' '))
       setBook(saved)
       if (saved.entries.length > 0) setBackedUp((await autoBackup(saved)) || 'failed')
     })()
@@ -160,6 +170,12 @@ export function MoneyPage() {
     const entries = had ? book!.entries.map((x) => (x.id === entry.id ? entry : x)) : [...book!.entries, entry]
     await commit({ ...book!, entries })
     setEditing(null)
+    // new money moving along the strip: show it on its arrow
+    if (!had) {
+      if (entry.kind === 'customer' && entry.side === 'th') runFlow(0)
+      else if (entry.kind === 'transfer') runFlow(1)
+      else if (entry.kind === 'purchase' && entry.side === 'us') runFlow(2)
+    }
   }
 
   async function deleteEntry(id: string) {
@@ -213,6 +229,7 @@ export function MoneyPage() {
 
   const { bal, flow: f, hint } = calc
   const bills = -book.planned.reduce((s, p) => s + Math.min(0, p.amountThb), 0)
+  const plannedTotal = book.planned.reduce((s, p) => s + p.amountThb, 0)
   const empty = book.entries.length === 0
 
   async function loadWorkbook() {
@@ -256,114 +273,99 @@ export function MoneyPage() {
     )
   }
 
+  // the head of each side's list: its balance and its add button
+  const thCard = (
+    <section className="mo-acct mo-acct-th mo-col-acct" aria-label="Thailand account">
+    <span className="mo-acct-name"><span className="mo-flag th">TH</span> Thailand</span>
+    <span className={'mo-acct-bal num' + (bal.thb < 0 ? ' k-high' : '')}>{usd(bal.thb, 'th', calc.useRate, { whole: true })}</span>
+    <span className="mo-acct-alt num">{thbSmall(bal.thb, 'th', calc.useRate)} <span className="tiny">in the Thai bank</span></span>
+    <span className="mo-acct-acts">
+      <button type="button" className="mo-act-other mo-act-other-th" onClick={() => add('customs')} title="Something else in Thailand: customs, clearance, other"><Icon name="plus" size={14} /><span>Other</span></button>
+      <button type="button" className="mo-act mo-act-th" onClick={() => add('customer')}><span className="mo-act-ic"><Icon name="plus" size={20} /></span><span className="mo-act-t">Customer paid</span><span className="mo-act-s">Into Thailand ฿</span></button>
+    </span>
+  </section>
+  )
+  const usCard = (
+    <section className="mo-acct mo-acct-us mo-col-acct" aria-label="USA account">
+    <span className="mo-acct-name"><span className="mo-flag us">US</span> USA</span>
+    <span className={'mo-acct-bal num' + (bal.usd < 0 ? ' k-high' : '')}>{money(bal.usd, 'us', { whole: true })}</span>
+    <span className="mo-acct-alt num">{thbSmall(bal.usd, 'us', calc.useRate)}</span>
+    <span className="mo-acct-acts">
+      <button type="button" className="mo-act mo-act-us" onClick={() => add('purchase')}><span className="mo-act-ic"><Icon name="plus" size={20} /></span><span className="mo-act-t">Shop purchase</span><span className="mo-act-s">Paid from the USA $</span></button>
+      <button type="button" className="mo-act-other mo-act-other-us" onClick={() => add('shipping')} title="Something else in the USA: shipping, receiving, other"><Icon name="plus" size={14} /><span>Other</span></button>
+    </span>
+  </section>
+  )
+
   return (
     <div className="today mo-page">
       {notice ? <p className="mo-notice" role="status">{notice} <button type="button" className="mo-x" onClick={() => setNotice('')} aria-label="Dismiss">×</button></p> : null}
 
-      {/* left: the two accounts, things to fix and the startup money; right: the end of this round */}
+      {/* left: where the money went and the startup money; right: the end of this round. The two accounts head their own lists below. */}
       <div className="mo-top">
       <div className="mo-top-main">
-      {/* the two accounts, each with what happens on that side, and the transfer between them */}
-      <div className="mo-accounts">
-        <section className={'card mo-acct mo-acct-th' + (view === 'th' ? ' mo-acct-on' : '')} aria-label="Thailand account">
-          <span className="mo-acct-name"><span className="mo-flag th">TH</span> Thailand</span>
-          <span className={'mo-acct-bal num' + (bal.thb < 0 ? ' k-high' : '')}>{usd(bal.thb, 'th', calc.useRate, { whole: true })}</span>
-          <span className="mo-acct-alt num">{thbSmall(bal.thb, 'th', calc.useRate)} <span className="tiny">in the Thai bank</span></span>
-          <span className="mo-acct-line muted small">Customers still owe <b className="ink num">{usd(calc.toCollect, 'th', calc.useRate, { whole: true })}</b> <span className="num">({money(calc.toCollect, 'th', { whole: true })})</span></span>
-          <span className="mo-acct-acts">
-            <button type="button" className="btn mo-primary" onClick={() => add('customer')}><Icon name="plus" size={16} /> Customer paid</button>
-            <button type="button" className="mo-link" onClick={() => add('customs')}>Other…</button>
-          </span>
-        </section>
+        <div key={flowRun.id} className={'card mo-flow ' + (flowRun.legs === 'all' ? 'mo-run-all mo-run-0 mo-run-1 mo-run-2' : 'mo-run-' + flowRun.legs)} aria-label="Where the money went"
+          onMouseEnter={() => { if (Date.now() - flowRunAt.current > 3800) runFlow('all') }}>
+          <h3 className="mo-h mo-flow-h"><Icon name="arrow" size={16} /> Where the money went <span className="muted small">since the start</span></h3>
+          <div className="mo-node"><Icon name="receipt" size={20} /><span className="strong">Customers</span></div>
+          <div className="mo-arrow"><span className="num strong">{money(f.customersThb, 'th', { whole: true })}</span><span className="mo-line" /><span className="tiny muted num">paid · {inOther(f.customersThb, 'th', calc.useRate)}</span></div>
+          <div className="mo-node mo-node-th"><span className="strong">Thailand</span><span className="tiny muted">{f.startupThb ? `start ${money(f.startupThb, 'th', { whole: true })}` : ''}</span></div>
+          <div className="mo-arrow mo-arrow-x">
+            <span className="num strong">{money(f.sentThb, 'th', { whole: true })} → {money(f.receivedUsd, 'us', { whole: true })}</span>
+            <span className="mo-line" />
+            <span className="tiny muted">{f.transfers} transfers{f.startupThUsd ? ` · ${money(f.startupThUsd, 'us', { whole: true })} startup` : ''}</span>
+          </div>
 
-        <button type="button" className="mo-send" onClick={() => add('transfer')} title="Record money sent from Thailand to the USA">
-          <span className="mo-send-arrow"><Icon name="arrow" size={26} /></span>
-          <span className="strong">Send to USA</span>
-          <span className="tiny muted num">{calc.rate ? `rate ${rate2(calc.rate).toFixed(2)}` : ''}</span>
-        </button>
-
-        <section className={'card mo-acct mo-acct-us' + (view === 'us' ? ' mo-acct-on' : '')} aria-label="USA account">
-          <span className="mo-acct-name"><span className="mo-flag us">US</span> USA</span>
-          <span className={'mo-acct-bal num' + (bal.usd < 0 ? ' k-high' : '')}>{money(bal.usd, 'us', { whole: true })}</span>
-          <span className="mo-acct-alt num">{thbSmall(bal.usd, 'us', calc.useRate)}</span>
-          <span className={'mo-acct-line small' + (hint.sendUsd > 0 ? ' k-medium' : ' muted')}>
-            {hint.neededUsd <= 0 ? 'Nothing waiting to be bought'
-              : hint.sendUsd > 0 ? <>Next orders need {money(hint.neededUsd, 'us', { whole: true })}: send <b className="num">{money(hint.sendUsd, 'us')}</b></>
-                : <><Icon name="check" size={13} /> Enough for next orders</>}
-          </span>
-          <span className="mo-acct-acts">
-            <button type="button" className="btn mo-primary" onClick={() => add('purchase')}><Icon name="plus" size={16} /> Shop purchase</button>
-            <button type="button" className="mo-link" onClick={() => add('shipping')}>Other…</button>
-          </span>
-        </section>
-      </div>
-
-      {/* problems, folded into one line */}
-      {calc.checks.length > 0 ? (
-        <div className="card mo-fix">
-          <button type="button" className="mo-fix-head" aria-expanded={fixOpen} onClick={() => setFixOpen(!fixOpen)}>
-            <Icon name="alert" size={16} />
-            <span className="strong">{calc.checks.length} {calc.checks.length === 1 ? 'thing' : 'things'} to fix</span>
-            <Icon name={fixOpen ? 'up' : 'down'} size={16} />
-          </button>
-          {fixOpen ? (
-            <ul className="mo-checks">
-              {calc.checks.map((c) => {
-                const can = Boolean(c.entryId || c.addDeposit || c.id === 'rate' || c.id.startsWith('unpaid:'))
-                return (
-                  <li key={c.id}>
-                    <button type="button" className="mo-check" onClick={() => onCheck(c)} disabled={!can}>
-                      <span className={'mo-dot ' + c.level} aria-hidden="true" />
-                      <span>{c.text}</span>
-                      {can ? <span className="mo-link">{c.entryId ? 'Open' : c.id === 'rate' ? 'Fix' : 'Add'}</span> : <span />}
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          ) : null}
+          <div className="mo-node mo-node-us"><span className="strong">USA</span><span className="tiny muted">{f.startupUsUsd ? `start ${money(f.startupUsUsd, 'us', { whole: true })}` : ''}</span></div>
+          <div className="mo-arrow"><span className="num strong">{money(f.shopsUsd, 'us', { whole: true })} <span className="muted small">{inOther(f.shopsUsd, 'us', calc.useRate)}</span></span><span className="mo-line" /><span className="tiny muted">{f.shippingUsd ? `+ ${money(f.shippingUsd, 'us', { whole: true })} shipping` : 'bought'}</span></div>
+          <div className="mo-node"><Icon name="box" size={20} /><span className="strong">Shops</span></div>
         </div>
-      ) : null}
 
         <section className="card mo-card" aria-label="Startup money">
-          <h3 className="mo-h"><Icon name="bolt" size={16} /> Startup money <span className="muted small">from your own pockets, paid back first</span></h3>
+          <div className="mo-card-head">
+            <h3 className="mo-h"><Icon name="bolt" size={16} /> Startup money <span className="muted small">from your own pockets, paid back first</span></h3>
+            {calc.end.owedThb > 0 ? (
+              <span className={'mo-free' + (calc.end.freeNowThb > 0 ? ' k-ok' : ' muted')}>
+                {calc.end.freeNowThb > 0
+                  ? <>Free to pay back now: <b className="num">{money(calc.end.freeNowThb, 'th', { whole: true })}</b> <span className="num">({inOther(calc.end.freeNowThb, 'th', calc.useRate)})</span>, after keeping enough for the bills.</>
+                  : <>Pay back once customers pay: the bills still to pay ({money(bills, 'th', { whole: true })}) are more than the cash now ({money(calc.end.cashThb, 'th', { whole: true })}).</>}
+              </span>
+            ) : null}
+          </div>
           {calc.partners.length === 0 ? <p className="small muted">No startup money recorded.</p> : null}
+          {/* the partners side by side, so the box stays short */}
+          <div className="mo-partners">
           {calc.partners.map((p) => (
-            <div key={p.side + p.who} className="mo-partner">
-              <span className="minw0">
-                <span className="row"><span className={'mo-flag ' + p.side}>{p.side.toUpperCase()}</span><span className="strong ellipsis">{p.who}</span></span>
-                <span className="blk tiny muted num">Put in {money(p.putIn, p.side, { whole: true })} · paid back {money(p.paidBack, p.side, { whole: true })}</span>
-              </span>
-              <span className="mo-dual">
-                <span className={'num strong' + (p.owed > 0 ? ' k-medium' : ' k-ok')}>{p.owed > 0 ? money(p.owed, p.side, { whole: true }) : 'Paid back'}</span>
-                <span className="num tiny muted">{p.owed > 0 ? 'still owed · ' + inOther(p.owed, p.side, calc.useRate) : ''}</span>
-              </span>
+            <div key={p.side + p.who} className="mo-partner" title={`Put in ${money(p.putIn, p.side, { whole: true })} · paid back ${money(p.paidBack, p.side, { whole: true })}`}>
+              <span className="row minw0"><span className={'mo-flag ' + p.side}>{p.side.toUpperCase()}</span><span className="strong ellipsis">{p.who}</span></span>
+              <span className={'num strong' + (p.owed > 0 ? ' k-medium' : ' k-ok')}>{p.owed > 0 ? money(p.owed, p.side, { whole: true }) : 'Paid back'}</span>
               {p.owed > 0 ? (
                 <button type="button" className="btn btn-sm" onClick={() => setEditing({ entry: { ...blankEntry('startup'), side: p.side, amount: -p.owed, who: p.who, note: 'Startup money paid back' }, isNew: true })}>Pay back</button>
               ) : <span />}
             </div>
           ))}
-          {calc.end.owedThb > 0 ? (
-            <p className={'small mo-free' + (calc.end.freeNowThb > 0 ? ' k-ok' : ' muted')}>
-              {calc.end.freeNowThb > 0
-                ? <>Free to pay back now: <b className="num">{money(calc.end.freeNowThb, 'th', { whole: true })}</b> <span className="num">({inOther(calc.end.freeNowThb, 'th', calc.useRate)})</span>, after keeping enough for the bills.</>
-                : <>Pay back once customers pay: the bills still to pay ({money(bills, 'th', { whole: true })}) are more than the cash now ({money(calc.end.cashThb, 'th', { whole: true })}).</>}
-            </p>
-          ) : null}
+          </div>
         </section>
       </div>
 
+      <div className="mo-top-side">
         <section className="card mo-card mo-end" aria-label="End of this round">
           <h3 className="mo-h"><Icon name="calendar" size={16} /> End of this round <span className="muted small">(estimate, once everything is paid)</span></h3>
           <div className="mo-plan">
             <span className="small">Cash now, both banks</span><span className="num small mo-r">{money(calc.end.cashThb, 'th', { whole: true })}</span><span />
             <span className="small">Customers still owe</span><span className="num small mo-r">+{money(calc.end.toCollectThb, 'th', { whole: true })}</span><span />
-            {book.planned.map((p) => (
-              <PlanRow key={p.id} label={p.label} amount={p.amountThb}
-                onChange={(label, amountThb) => setPlanned(book.planned.map((x) => (x.id === p.id ? { ...x, label, amountThb } : x)))}
-                onRemove={() => setPlanned(book.planned.filter((x) => x.id !== p.id))} />
-            ))}
-            <button type="button" className="mo-link small mo-plan-add" onClick={() => setPlanned([...book.planned, { id: uid(), label: '', amountThb: 0 }])}>+ Bill still to pay</button><span /><span />
+            <button type="button" className="mo-bills" aria-expanded={billsOpen} onClick={() => setBillsOpen(!billsOpen)}>
+              <Icon name={billsOpen ? 'up' : 'down'} size={14} /> Bills still to pay <span className="muted">({book.planned.length})</span>
+            </button>
+            <span className="num small mo-r">{money(plannedTotal, 'th', { whole: true, sign: true })}</span><span />
+            {billsOpen ? (<>
+              {book.planned.map((p) => (
+                <PlanRow key={p.id} label={p.label} amount={p.amountThb}
+                  onChange={(label, amountThb) => setPlanned(book.planned.map((x) => (x.id === p.id ? { ...x, label, amountThb } : x)))}
+                  onRemove={() => setPlanned(book.planned.filter((x) => x.id !== p.id))} />
+              ))}
+              <button type="button" className="mo-link small mo-plan-add" onClick={() => setPlanned([...book.planned, { id: uid(), label: '', amountThb: 0 }])}>+ Bill still to pay</button><span /><span />
+            </>) : null}
             <span className="strong mo-sum">Cash at the end</span><span className="mo-r mo-dual mo-sum"><span className="num strong">{money(calc.end.endThb, 'th', { whole: true })}</span><span className="num tiny muted">{inOther(calc.end.endThb, 'th', calc.useRate)}</span></span><span className="mo-sum" />
             <span className="small">Startup money back to partners</span><span className="num small mo-r">{money(-calc.end.owedThb, 'th', { whole: true })}</span><span />
             <span className="strong mo-sum">Profit</span><span className="mo-r mo-dual mo-sum"><span className={'num mo-profit' + (calc.end.profitThb < 0 ? ' k-high' : ' k-ok')}>{money(calc.end.profitThb, 'th', { whole: true })}</span><span className="num tiny muted">{inOther(calc.end.profitThb, 'th', calc.useRate)}</span></span><span className="mo-sum" />
@@ -375,29 +377,27 @@ export function MoneyPage() {
           </p>
         </section>
       </div>
-
-      <div className="card mo-flow" aria-label="Where the money went">
-        <div className="mo-node"><Icon name="receipt" size={20} /><span className="strong">Customers</span></div>
-        <div className="mo-arrow"><span className="num strong">{money(f.customersThb, 'th', { whole: true })}</span><span className="mo-line" /><span className="tiny muted num">paid · {inOther(f.customersThb, 'th', calc.useRate)}</span></div>
-        <div className="mo-node mo-node-th"><span className="mo-flag th">TH</span><span className="strong">Thailand</span><span className="tiny muted">{f.startupThb ? `start ${money(f.startupThb, 'th', { whole: true })}` : ''}</span></div>
-        <div className="mo-arrow mo-arrow-x">
-          <span className="num strong">{money(f.sentThb, 'th', { whole: true })} → {money(f.receivedUsd, 'us', { whole: true })}</span>
-          <span className="mo-line" />
-          <span className="tiny muted">{f.transfers} transfers{f.startupThUsd ? ` · ${money(f.startupThUsd, 'us', { whole: true })} startup` : ''}</span>
-        </div>
-        <div className="mo-node mo-node-us"><span className="mo-flag us">US</span><span className="strong">USA</span><span className="tiny muted">{f.startupUsUsd ? `start ${money(f.startupUsUsd, 'us', { whole: true })}` : ''}</span></div>
-        <div className="mo-arrow"><span className="num strong">{money(f.shopsUsd, 'us', { whole: true })} <span className="muted small">{inOther(f.shopsUsd, 'us', calc.useRate)}</span></span><span className="mo-line" /><span className="tiny muted">{f.shippingUsd ? `+ ${money(f.shippingUsd, 'us', { whole: true })} shipping` : 'bought'}</span></div>
-        <div className="mo-node"><Icon name="box" size={20} /><span className="strong">Shops</span></div>
       </div>
 
       <div className="mo-layout">
         <section className="card mo-ledger" aria-label="Money list">
-          <div className="row between wrap">
+          <div className="row wrap mo-bar-line">
             <div className="mo-sides" role="radiogroup" aria-label="Side">
               {([['both', 'Both sides'], ['th', 'Thailand ฿'], ['us', 'USA $']] as [SideView, string][]).map(([v, label]) => (
                 <button key={v} type="button" role="radio" aria-checked={view === v} className={'mo-side' + (view === v ? ' on' : '')} onClick={() => setView(v)}>{label}</button>
               ))}
             </div>
+            <div className="row wrap mo-filters">
+              {FILTERS.map((x) => (
+                <button key={x.id} type="button" className={'pill mo-pill' + (filter === x.id ? ' pill-on' : '')} aria-pressed={filter === x.id} onClick={() => setFilter(x.id)}>{x.label}</button>
+              ))}
+            </div>
+            <span className="mo-grow" />
+            <label className="mo-search">
+              <span className="sr-only">Search</span>
+              <Icon name="search" size={14} />
+              <input type="search" value={query} placeholder="Search" onChange={(e) => setQuery(e.target.value)} />
+            </label>
             <span className="row mo-file">
               {backedUp ? (
                 <span className={'tiny ' + (backedUp === 'failed' ? 'k-high' : 'muted')} title="Every change is saved to the folder ARCHII money backups, next to ARCHII-MAIN">
@@ -409,45 +409,38 @@ export function MoneyPage() {
               <input ref={importRef} type="file" accept=".json,application/json" hidden aria-label="Money file" onChange={(e) => { void importFile(e.target.files?.[0]); e.target.value = '' }} />
             </span>
           </div>
-          <div className="row between wrap">
-            <div className="row wrap mo-filters">
-              {FILTERS.map((x) => (
-                <button key={x.id} type="button" className={'pill mo-pill' + (filter === x.id ? ' pill-on' : '')} aria-pressed={filter === x.id} onClick={() => setFilter(x.id)}>{x.label}</button>
-              ))}
-            </div>
-            <label className="mo-search">
-              <span className="sr-only">Search</span>
-              <Icon name="search" size={14} />
-              <input type="search" value={query} placeholder="Search" onChange={(e) => setQuery(e.target.value)} />
-            </label>
-          </div>
 
           {view === 'both' ? (
             <div className="mo-cols">
-              {(['th', 'us'] as Side[]).map((side) => (
-                <div key={side} className={'mo-col mo-col-' + side}>
-                  <div className="mo-col-head">
-                    <span className="row"><span className={'mo-flag ' + side}>{side.toUpperCase()}</span><span className="strong">{side === 'th' ? 'Thailand' : 'USA'}</span><span className="muted small">{side === 'th' ? 'THB' : 'USD'}</span></span>
-                    <span className="mo-dual">
-                      <span className={'num strong' + ((side === 'th' ? bal.thb : bal.usd) < 0 ? ' k-high' : '')}>{money(side === 'th' ? bal.thb : bal.usd, side, { whole: true })}</span>
-                      <span className="num tiny muted">{inOther(side === 'th' ? bal.thb : bal.usd, side, calc.useRate)}</span>
-                    </span>
-                  </div>
-                  <Rows list={shownFor(side)} side={side} rate={calc.useRate} compact running={running[side]} hot={hot} onHot={setHot} onOpen={(entry) => setEditing({ entry, isNew: false })} />
-                </div>
-              ))}
+              <button type="button" className={'mo-act mo-act-send mo-send-mid' + (hint.sendUsd > 0 ? ' mo-act-due' : '')} onClick={() => add('transfer')}
+                title={hint.sendUsd > 0 ? `Next orders need ${money(hint.neededUsd, 'us', { whole: true })}: send ${money(hint.sendUsd, 'us')}` : 'Record money sent from Thailand to the USA'}>
+                <span className="mo-act-ic"><Icon name="arrow" size={20} /></span>
+                <span className="mo-act-t">Send to USA</span>
+                <span className="mo-act-s num">{hint.sendUsd > 0 ? `send ${money(hint.sendUsd, 'us')}` : calc.rate ? `rate ${rate2(calc.rate).toFixed(2)}` : ''}</span>
+              </button>
+              <div className="mo-col mo-col-th">
+                {thCard}
+                <Rows list={shownFor('th')} side="th" rate={calc.useRate} compact running={running.th} hot={hot} onHot={setHot} onOpen={(entry) => setEditing({ entry, isNew: false })} />
+              </div>
+              <div className="mo-col mo-col-us">
+                {usCard}
+                <Rows list={shownFor('us')} side="us" rate={calc.useRate} compact running={running.us} hot={hot} onHot={setHot} onOpen={(entry) => setEditing({ entry, isNew: false })} />
+              </div>
             </div>
           ) : (
-            <>
+            <div className={'mo-col mo-col-' + view}>
+              {view === 'th' ? thCard : usCard}
               <Rows list={shownFor(view)} side={view} rate={calc.useRate} running={running[view]} hot={hot} onHot={setHot} onOpen={(entry) => setEditing({ entry, isNew: false })} />
               <p className="tiny muted mo-foot">{view === 'th' ? 'Thailand' : 'USA'} sees its own entries and every transfer, in {view === 'th' ? 'THB' : 'USD'}.</p>
-            </>
+            </div>
           )}
         </section>
 
         <aside className="mo-side-col">
           <section className="card mo-card">
-            <h3 className="mo-h"><Icon name="doc" size={16} /> Quotes</h3>
+            <h3 className="mo-h mo-quotes-h"><Icon name="doc" size={16} /> Quotes
+              <span className="mo-owe small">Customers still owe <b className="ink num">{money(calc.toCollect, 'th', { whole: true })}</b> <span className="muted num">{inOther(calc.toCollect, 'th', calc.useRate)}</span></span>
+            </h3>
             <div className="mo-quotes">
               {calc.perQuote.map((q) => {
                 const got = q.valueThb > 0 ? Math.min(100, (q.receivedThb / q.valueThb) * 100) : 0
@@ -468,6 +461,32 @@ export function MoneyPage() {
             <TestQuotes all={appNumbers(quotes)} test={book.testQuotes ?? []} onChange={(testQuotes) => void commit({ ...book, testQuotes })} />
           </section>
 
+          {/* problems, folded into one line, under the quotes */}
+          {calc.checks.length > 0 ? (
+            <div className="card mo-fix">
+              <button type="button" className="mo-fix-head" aria-expanded={fixOpen} onClick={() => setFixOpen(!fixOpen)}>
+                <Icon name="alert" size={16} />
+                <span className="strong">{calc.checks.length} {calc.checks.length === 1 ? 'thing' : 'things'} to fix</span>
+                <Icon name={fixOpen ? 'up' : 'down'} size={16} />
+              </button>
+              {fixOpen ? (
+                <ul className="mo-checks">
+                  {calc.checks.map((c) => {
+                    const can = Boolean(c.entryId || c.addDeposit || c.id === 'rate' || c.id.startsWith('unpaid:'))
+                    return (
+                      <li key={c.id}>
+                        <button type="button" className="mo-check" onClick={() => onCheck(c)} disabled={!can}>
+                          <span className={'mo-dot ' + c.level} aria-hidden="true" />
+                          <span>{c.text}</span>
+                          {can ? <span className="mo-link">{c.entryId ? 'Open' : c.id === 'rate' ? 'Fix' : 'Add'}</span> : <span />}
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
         </aside>
       </div>
 

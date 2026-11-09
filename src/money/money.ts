@@ -507,6 +507,9 @@ export function roundEnd(entries: MoneyEntry[], planned: PlannedItem[], toCollec
  *   Add it as startup money put into Thailand on the same day, so Thailand does not look short by that amount.
  * - shipping-plan: the workbook's planned line "US left after shipping cost +฿120,000" becomes the bill it stands for:
  *   sea shipping to Thailand ≈ ฿215,500 (the US money now, ≈ ฿335,500, minus the ฿120,000 left).
+ * - rh-005: the RH payment of $17,119 on Aug 31 (RH's payment reference H03575529128807) is order 27507604 for AS-2026-005
+ *   (the user, 2026-11-08). The reference moves to the note.
+ * - th-team: the Thai partner's startup money (added by startup-th) is shown as "TH team", like "US team" (the user, 2026-11-08).
  */
 export function repairBook(book: MoneyBook): { book: MoneyBook; notes: string[] } {
   const done = new Set(book.repairs ?? [])
@@ -531,6 +534,24 @@ export function repairBook(book: MoneyBook): { book: MoneyBook; notes: string[] 
     if (i >= 0) {
       planned = planned.map((p, j) => (j === i ? { ...p, label: 'Sea shipping US → Thailand (estimate)', amountThb: -215500 } : p))
       notes.push('The planned line "US left after shipping +120,000" is now the shipping bill itself (−215,500 THB).')
+    }
+  }
+  if (!done.has('rh-005')) {
+    done.add('rh-005')
+    const ref = 'H03575529128807'
+    if (entries.some((e) => e.kind === 'purchase' && orderKey(e.orderNo) === ref)) {
+      entries = entries.map((e) => (e.kind === 'purchase' && orderKey(e.orderNo) === ref
+        ? { ...e, orderNo: '27507604', quotes: e.quotes.length ? e.quotes : [{ no: 'AS-2026-005' }], note: [e.note, 'RH ref ' + ref].filter(Boolean).join(' · ') }
+        : e))
+      notes.push('RH $17,119 (Aug 31) is now order 27507604 for AS-2026-005.')
+    }
+  }
+  if (!done.has('th-team')) {
+    done.add('th-team')
+    const sentIds = new Set(entries.filter((e) => isTransfer(e) && e.purpose === 'startup').map((e) => e.id + '-in'))
+    if (entries.some((e) => sentIds.has(e.id) && e.who !== 'TH team')) {
+      entries = entries.map((e) => (sentIds.has(e.id) ? { ...e, who: 'TH team' } : e))
+      notes.push('The Thai partner startup money is now under "TH team".')
     }
   }
   return { book: { ...book, entries, planned, repairs: [...done] }, notes }

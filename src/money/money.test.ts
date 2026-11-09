@@ -154,9 +154,9 @@ describe('money book', () => {
   it('repairs the workbook book once: the startup money into Thailand and the shipping line', () => {
     const book: MoneyBook = { entries, quotes: [], orderLinks: [], planned: [{ id: 'wb-plan-1', label: 'US left after shipping cost', amountThb: 120000 }] }
     const { book: fixed, notes } = repairBook(book)
-    expect(notes).toHaveLength(2)
+    expect(notes).toHaveLength(3) // startup money, shipping line, TH team (no RH H035… payment in this small book)
     const added = fixed.entries.find((x) => x.id === 'b-in')!
-    expect(added).toMatchObject({ kind: 'startup', side: 'th', amount: 493200, date: '2026-06-12' })
+    expect(added).toMatchObject({ kind: 'startup', side: 'th', amount: 493200, date: '2026-06-12', who: 'TH team' })
     expect(balances(fixed.entries).thb).toBeCloseTo(368390.3 - 434610, 2)
     expect(fixed.planned[0].amountThb).toBe(-215500)
     // a second run changes nothing, even after the added entry is deleted
@@ -173,5 +173,11 @@ describe('money book', () => {
     expect(runningBalances(list, 'th').get('a-in')).toBe(493200)
     expect(runningBalances(list, 'th').get('a')).toBe(0)
     expect(entriesFor(list, 'th').map((x) => x.id)).toEqual(['a', 'a-in'])
+  })
+
+  it('links the RH payment H03575529128807 to order 27507604 and AS-2026-005', () => {
+    const rh = e({ id: 'r', kind: 'purchase', side: 'us', amount: -17119, who: 'RH', orderNo: 'H03575529128807' })
+    const { book } = repairBook({ entries: [rh], quotes: [], orderLinks: [], planned: [] })
+    expect(book.entries[0]).toMatchObject({ orderNo: '27507604', quotes: [{ no: 'AS-2026-005' }], note: 'RH ref H03575529128807' })
   })
 })

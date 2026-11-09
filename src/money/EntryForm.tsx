@@ -37,6 +37,8 @@ export function EntryForm({ entry, isNew, quoteNos, links, onSave, onDelete, onC
   const [incoming, setIncoming] = useState(entry.amount > 0 || (entry.amount === 0 && entry.kind !== 'transfer' && USUAL[entry.kind].in))
   const [abs, setAbs] = useState(Math.abs(entry.amount))
   const [problem, setProblem] = useState('')
+  // an entry that is already saved opens to look at; changing it takes a press on Edit
+  const [locked, setLocked] = useState(!isNew)
   const fileRef = useRef<HTMLInputElement>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
 
@@ -94,17 +96,19 @@ export function EntryForm({ entry, isNew, quoteNos, links, onSave, onDelete, onC
 
   return (
     <div className="mf-back" onMouseDown={(ev) => { if (ev.target === ev.currentTarget) onClose() }}>
-      <div className="mf card" role="dialog" aria-modal="true" aria-label={isNew ? 'Add money entry' : 'Change money entry'} ref={dialogRef}>
+      <div className={'mf card' + (locked ? ' mf-locked' : '')} role="dialog" aria-modal="true" aria-label={isNew ? 'Add money entry' : locked ? 'Money entry' : 'Change money entry'} ref={dialogRef}>
         <div className="row between">
           <h2 className="mf-title"><Icon name={KIND_ICON[e.kind]} size={20} /> {e.kind === 'startup' && !incoming ? 'Pay back startup money' : TITLE[e.kind]}</h2>
           <span className="row">
-            <select className="mf-type" value={e.kind} aria-label="Type" onChange={(ev) => pickKind(ev.target.value as EntryKind)}>
+            {locked ? <span className="chip chip-sm c-muted">View only</span> : null}
+            <select className="mf-type" value={e.kind} aria-label="Type" disabled={locked} onChange={(ev) => pickKind(ev.target.value as EntryKind)}>
               {KINDS.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
             </select>
             <button type="button" className="btn btn-sm btn-icon" onClick={onClose} aria-label="Close" title="Close"><Icon name="x" size={16} /></button>
           </span>
         </div>
 
+        <fieldset className="mf-fields" disabled={locked}>
         {e.kind === 'transfer' ? (
           <div className="mf-transfer">
             <label><span>THB sent from Thailand</span><MoneyInput value={e.thbSent ?? 0} onChange={(v) => up({ thbSent: v })} decimals={2} ariaLabel="THB sent" /></label>
@@ -184,9 +188,19 @@ export function EntryForm({ entry, isNew, quoteNos, links, onSave, onDelete, onC
           )}
           <input ref={fileRef} type="file" accept="image/*,application/pdf,.pdf" hidden aria-label="Slip file" onChange={(ev) => { void addSlip(ev.target.files?.[0]); ev.target.value = '' }} />
         </div>
+        </fieldset>
 
         {problem ? <p className="mf-problem" role="alert">{problem}</p> : null}
 
+        {locked ? (
+          <div className="row between">
+            <span className="tiny muted">Saved. Press Edit to change or delete it.</span>
+            <span className="row">
+              <button type="button" className="btn" onClick={onClose}>Close</button>
+              <button type="button" className="btn" onClick={() => setLocked(false)}>Edit</button>
+            </span>
+          </div>
+        ) : (
         <div className="row between">
           {!isNew ? (
             <button type="button" className="btn btn-sm mf-delete" onClick={() => { if (window.confirm('Delete this entry?')) onDelete(e.id) }}>Delete</button>
@@ -197,6 +211,7 @@ export function EntryForm({ entry, isNew, quoteNos, links, onSave, onDelete, onC
             <button type="button" className="btn mo-primary" onClick={save}><Icon name="check" size={16} /> Save</button>
           </span>
         </div>
+        )}
       </div>
     </div>
   )
