@@ -4,7 +4,7 @@ export type IconName =
   | 'home' | 'bell' | 'calendar' | 'list' | 'doc' | 'receipt' | 'inbox' | 'folder' | 'plug' | 'gear' | 'sun' | 'moon'
   | 'alert' | 'clock' | 'check' | 'checks' | 'xcircle' | 'x' | 'truck' | 'box' | 'warehouse' | 'mail' | 'ship' | 'search'
   | 'down' | 'up' | 'left' | 'right' | 'arrow' | 'back' | 'split' | 'pause' | 'undo' | 'plus' | 'pluscircle' | 'bolt'
-  | 'container' | 'shield' | 'bars' | 'grid' | 'pin' | 'fit' | 'upload' | 'external'
+  | 'container' | 'shield' | 'bars' | 'grid' | 'pin' | 'fit' | 'upload' | 'external' | 'coin'
 
 const DOC = (
   <>
@@ -188,6 +188,13 @@ const PATHS: Record<IconName, ReactNode> = {
   fit: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
   upload: <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />,
   external: <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />,
+  /** A coin with a dollar sign: the Money page. */
+  coin: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M14.5 9.2c-.4-.8-1.4-1.3-2.5-1.3-1.5 0-2.6.8-2.6 1.9 0 2.6 5.3 1.4 5.3 4.2 0 1.1-1.1 2-2.7 2-1.2 0-2.2-.5-2.6-1.4M12 6.3v1.6M12 16v1.7" />
+    </>
+  ),
   pin: (
     <>
       <path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" />

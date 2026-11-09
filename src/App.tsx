@@ -7,7 +7,7 @@ import { DEFAULT_PRICING_SETTINGS } from './domain/pricing'
 import { DEPOSIT_LABEL, depositInfo, revisionLabel, STATUS_LABEL, STATUSES } from './domain/status'
 import type { PricingSettings, Quote, QuoteItem, QuoteDefaults, QuoteStatus } from './domain/types'
 import { browserQuotes, browserSettings, parseDraftFile, toDraftFile } from './storage/browserRepository'
-import { OPEN_QUOTE_EVENT, QUOTES_CHANGED_EVENT, takeOpenQuote } from './storage/handoff'
+import { OPEN_QUOTE_EVENT, PRICING_CHANGED_EVENT, QUOTES_CHANGED_EVENT, takeOpenQuote } from './storage/handoff'
 import { DraftsPanel } from './ui/DraftsPanel'
 import { MoneyInput } from './ui/MoneyInput'
 import { QuotesRegister } from './ui/QuotesRegister'
@@ -130,11 +130,18 @@ export default function App({ active = true }: { active?: boolean }) {
         if (q) setQuote(q)
       }
     }
+    // Money can set the calculator's exchange rate to the real one
+    const pricingChanged = async () => {
+      const saved = await browserSettings.getPricing()
+      if (saved) setPricing({ ...DEFAULT_PRICING_SETTINGS, ...saved })
+    }
     window.addEventListener(OPEN_QUOTE_EVENT, open)
     window.addEventListener(QUOTES_CHANGED_EVENT, changed)
+    window.addEventListener(PRICING_CHANGED_EVENT, pricingChanged)
     return () => {
       window.removeEventListener(OPEN_QUOTE_EVENT, open)
       window.removeEventListener(QUOTES_CHANGED_EVENT, changed)
+      window.removeEventListener(PRICING_CHANGED_EVENT, pricingChanged)
     }
   }, [refreshDrafts])
 

@@ -1,6 +1,6 @@
 import type { IconName } from './Icon'
 
-export type RouteId = 'today' | 'toorder' | 'alerts' | 'calendar' | 'orders' | 'quotes' | 'review' | 'projects' | 'sources' | 'settings'
+export type RouteId = 'today' | 'toorder' | 'money' | 'alerts' | 'calendar' | 'orders' | 'quotes' | 'review' | 'projects' | 'sources' | 'settings'
 
 export interface RouteDef {
   id: RouteId
@@ -18,6 +18,7 @@ export const ROUTES: RouteDef[] = [
   { id: 'today', label: 'Today', title: 'ARCHII Dashboard', icon: 'home', blurb: 'The tracking list, live map and the shipments that need you.', demo: true },
   { id: 'quotes', label: 'Quotation generator', icon: 'doc', blurb: 'Create and download quotations.' },
   { id: 'toorder', label: 'To order', icon: 'box', blurb: 'Upload the signed quote, mark the deposit paid, then order each item from its shop.' },
+  { id: 'money', label: 'Money', icon: 'coin', blurb: 'Both accounts, Thailand (THB) and USA (USD): customer payments, transfers, shop purchases.' },
   { id: 'alerts', label: 'Alerts', icon: 'bell', blurb: 'Problems that need action: cancelled, backordered, late or unconfirmed items.' },
   { id: 'calendar', label: 'Calendar', icon: 'calendar', blurb: 'Arrivals, container cutoff and sailing dates, as a month view and a timeline.' },
   { id: 'orders', label: 'Orders', icon: 'list', blurb: 'Every vendor order with its items and packages.' },

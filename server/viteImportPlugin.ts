@@ -1,10 +1,13 @@
+import { readFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
 import type { InboxSubmission } from '../src/import/types.ts'
 import { downloadImage } from './importProduct.ts'
 import { addToInbox, listInbox, readSubmission, removeFromInbox } from './inbox.ts'
 import { ackEvent, addOrderedEvent, getSession, listEvents, putSessions } from './orders.ts'
 import { importProduct } from './importProduct.ts'
+import { badMoneyFile, saveMoneyBackup } from './moneyBackup.ts'
 
 function readBody(req: IncomingMessage, limit: number): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -78,6 +81,34 @@ export function importApi(): Plugin {
           return send(res, 200, await importProduct(url))
         } catch {
           return send(res, 400, { ok: false, error: 'The request could not be read.' })
+        }
+      })
+
+      // The workbook's money, converted once into ../ARCHII MONEY IMPORT.json (kept outside git: it has customer names).
+      // The Money page offers it when its book is empty. Only this app's own pages may read it.
+      server.middlewares.use('/api/money/workbook', async (req, res) => {
+        if (!isSameOrigin(req)) return send(res, 403, { ok: false })
+        try {
+          const text = await readFile(resolve(server.config.root, '..', 'ARCHII MONEY IMPORT.json'), 'utf8')
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+          res.end(text)
+        } catch {
+          send(res, 404, { ok: false, error: 'ARCHII MONEY IMPORT.json was not found next to the ARCHII-MAIN folder.' })
+        }
+      })
+
+      // Automatic backup of the Money book after every change, into ../ARCHII money backups/ (outside git).
+      server.middlewares.use('/api/money/backup', async (req, res) => {
+        if (!isSameOrigin(req)) return send(res, 403, { ok: false })
+        if (req.method !== 'POST') return send(res, 405, { ok: false })
+        try {
+          const text = await readBody(req, 20_000_000)
+          const bad = badMoneyFile(text)
+          if (bad) return send(res, 400, { ok: false, error: bad })
+          const name = saveMoneyBackup(resolve(server.config.root, '..', 'ARCHII money backups'), text)
+          send(res, 200, { ok: true, name })
+        } catch (err) {
+          send(res, 500, { ok: false, error: err instanceof Error ? err.message : 'The backup could not be written.' })
         }
       })
 

@@ -7,6 +7,12 @@
 const OPEN_KEY = 'archii-open-quote'
 export const OPEN_QUOTE_EVENT = 'archii-open-quote'
 export const QUOTES_CHANGED_EVENT = 'archii-quotes-changed'
+/** Money changed the exchange rate of the cost calculator, so Quotes reloads its pricing settings. */
+export const PRICING_CHANGED_EVENT = 'archii-pricing-changed'
+
+export function announcePricingChanged(): void {
+  window.dispatchEvent(new Event(PRICING_CHANGED_EVENT))
+}
 
 /** Asks Quotes to open this quote, and goes to Quotes. Works even if Quotes has not been opened yet. */
 export function requestOpenQuote(id: string): void {

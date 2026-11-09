@@ -3,6 +3,7 @@ import { ComingSoon } from './ComingSoon'
 import { Icon } from './Icon'
 import { TodayPage } from '../today/TodayPage'
 import { ToOrderPage } from '../orders/ToOrderPage'
+import { MoneyPage } from '../money/MoneyPage'
 import { ROUTES } from './routes'
 import { useRoute } from './useRoute'
 import { useTheme } from './useTheme'
@@ -64,7 +65,8 @@ export default function Shell() {
           ) : null}
           {route === 'today' ? <TodayPage /> : null}
           {route === 'toorder' ? <ToOrderPage /> : null}
-          {route !== 'quotes' && route !== 'today' && route !== 'toorder' ? <ComingSoon page={page} /> : null}
+          {route === 'money' ? <MoneyPage /> : null}
+          {route !== 'quotes' && route !== 'today' && route !== 'toorder' && route !== 'money' ? <ComingSoon page={page} /> : null}
         </div>
       </div>
     </div>
