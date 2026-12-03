@@ -20,6 +20,42 @@ The one app for ARCHII's operations: the **quotation generator** and the **shipm
 - **Not done yet:**  shared database and login, Gmail. The other pages (Alerts, Calendar, Orders, Review, Projects, Sources, Settings) are placeholders; the preview in `design/preview/` shows how they should look.
 - Local git: commits `f9081d2` (before the shell), `d180ad4` (shell + Today + map), `df693b3` (quote status, Register, To order link, calmer map) and `c9fec47` (To order page, extension panel, Today extras, pan/zoom) and a later commit with real orders on Today. Ask the user before committing.
 
+## Phase 2: NEXT UP (planned 2026-12-02, not started)
+
+Resume here. Phase 1 was judged ready (code on GitHub, Money restored, main flow works). The user does not need the old
+Windows-browser quotes (decided 2026-12-02), so step 2d only uploads what is in the Mac's Chrome.
+
+**Decided by the user:** login = only the user's own Google account at first (team added later by email);
+hosting = **Vercel + Supabase** (Supabase region Singapore); address = **admin.archii.studio**.
+
+**Open question to ask first:** where is archii.studio's domain/DNS managed (Vercel or a registrar)? Only needed for 2f.
+
+Steps (explain each, wait for approval, keep each small and revertible):
+- **2a. Accounts** (the user does it, I guide step by step): Supabase project, Google OAuth client in Google Cloud,
+  Vercel project linked to `github.com/alteraxai/archii-main`. Keys only in Vercel env vars and a git-ignored `.env.local`.
+- **2b. Login:** "Sign in with Google" screen; only the allowed email gets in, enforced by database row-level security too.
+- **2c. Database:** tables for quotes (one row per quote, JSON), settings, the Money book; private storage bucket for
+  signed copies, deposit slips and money slips. Swap the implementations behind `QuoteRepository` / `moneyStore` / `signedFiles`.
+- **2d. Move data:** an "Upload this browser's data" button (IndexedDB → Supabase). Browser data stays as a fallback until checked.
+- **2e. Server parts online:** `server/orders.ts` and `server/inbox.ts` become Vercel functions; the extension gets the
+  online address + a private key. `server/browserFetch.ts` (headless Chrome fetch) cannot run on Vercel: drop it there,
+  the extension's "Add to ARCHII" covers it. `/api/money/backup` and `/api/money/workbook` are replaced by the database.
+- **2f. Go live** at admin.archii.studio (one DNS record).
+- **2g. Backups:** keep a "Download full backup" button + an automatic daily backup (Supabase free has no backups;
+  free projects pause after 7 days unused). Cost $0 to start; Supabase Pro $25/mo later if needed.
+- Then Phase 3 = Gmail (PLAN.md M2–M4).
+
+## On this Mac (since 2026-12-02)
+
+- The folder was copied from the Windows PC, so `node_modules` holds Windows builds. `@rolldown/binding-darwin-arm64`
+  was added with `npm install --no-save` to make `npm run dev` work. If another native package fails, install its
+  darwin-arm64 build the same way (or reinstall node_modules), without changing package.json / the lock file.
+- Working-tree files may have Windows line endings (CRLF) while the repo has LF: `git diff` then shows whole files
+  changed. Check with `git diff --ignore-cr-at-eol --stat`; convert a file to LF before committing it.
+- Real data lives in **Chrome Profile 3** at `localhost:5173` (Money restored 2026-12-02 from the Nov 8 backup; a
+  safety copy is `../ARCHII money backups/KEEP - ARCHII money 2026-11-08 safety copy.json`). Payment slip photos were not recovered.
+- The user may now say just "git push": pushing to the GitHub backup is allowed in `../.claude/settings.local.json`.
+
 ## Rules for working here
 
 - Build everything in this folder. **Do not edit `../ARCHII-QUOTE`**: it is the untouched original, kept as a backup. `../ARCHII-WEBSITE` stays separate and untouched unless the user asks.
