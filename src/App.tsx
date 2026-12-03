@@ -7,6 +7,7 @@ import { DEFAULT_PRICING_SETTINGS } from './domain/pricing'
 import { DEPOSIT_LABEL, depositInfo, revisionLabel, STATUS_LABEL, STATUSES } from './domain/status'
 import type { PricingSettings, Quote, QuoteItem, QuoteDefaults, QuoteStatus } from './domain/types'
 import { browserQuotes, browserSettings, parseDraftFile, toDraftFile } from './storage/browserRepository'
+import { buildQuotesBackup, restoreQuotesBackup } from './storage/quotesBackup'
 import { OPEN_QUOTE_EVENT, PRICING_CHANGED_EVENT, QUOTES_CHANGED_EVENT, takeOpenQuote } from './storage/handoff'
 import { DraftsPanel } from './ui/DraftsPanel'
 import { MoneyInput } from './ui/MoneyInput'
@@ -43,6 +44,7 @@ export default function App({ active = true }: { active?: boolean }) {
   const [status, setStatus] = useState('Not saved yet')
   const [notice, setNotice] = useState('')
   const importRef = useRef<HTMLInputElement>(null)
+  const restoreRef = useRef<HTMLInputElement>(null)
   const sigFileRef = useRef<HTMLInputElement>(null)
   const [imports, setImports] = useState<Record<string, ImportStatus>>({})
   const [bulkLinks, setBulkLinks] = useState('')
@@ -339,6 +341,29 @@ export default function App({ active = true }: { active?: boolean }) {
     }
   }
 
+  // All quotes + signed copies + defaults in one file, to move them to another computer or keep a backup.
+  const backupAll = async () => {
+    try {
+      const b = await buildQuotesBackup()
+      download(`ARCHII quotes backup ${todayIso()}.json`, new Blob([b.text], { type: 'application/json' }))
+      setNotice(`Backed up ${b.quotes} quotes and ${b.files} signed copies / slips. The file holds your bank details: keep it private.`)
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Backup failed.')
+    }
+  }
+
+  const restoreAll = async (file: File | undefined) => {
+    if (!file) return
+    try {
+      const message = await restoreQuotesBackup(await file.text())
+      // Reload so Quotes, Today, To order and Money all read the restored quotes and defaults.
+      window.alert(message)
+      window.location.reload()
+    } catch (e) {
+      setNotice(e instanceof Error ? e.message : 'Restore failed.')
+    }
+  }
+
   const exportDraft = () =>
     download(`DRAFT-${quote.quoteNumber || 'unnumbered'}.json`, new Blob([toDraftFile(quote)], { type: 'application/json' }))
 
@@ -370,7 +395,11 @@ export default function App({ active = true }: { active?: boolean }) {
           <input ref={importRef} type="file" accept="application/json,.json" hidden onChange={(e) => { void onImport(e.target.files?.[0]); e.target.value = '' }} />
           <button type="button" onClick={() => openQuote(sampleQuote())}>Load sample</button>
           <button type="button" className="primary" onClick={downloadPdf} disabled={!preview.blob || preview.busy}>Download PDF</button>
-          </> : null}
+          </> : <>
+          <button type="button" onClick={() => void backupAll()} title="Download one file with every quote, signed copy and saved default">Back up all quotes</button>
+          <button type="button" onClick={() => restoreRef.current?.click()} title="Add the quotes from a backup file. Nothing here is deleted.">Restore from backup</button>
+          <input ref={restoreRef} type="file" accept="application/json,.json" hidden onChange={(e) => { void restoreAll(e.target.files?.[0]); e.target.value = '' }} />
+          </>}
         </div>
       </header>
       <div className="statusbar" role="status">
